@@ -1,0 +1,41 @@
+services:
+  stickman-director:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: askumo-stickman-director:latest
+    container_name: stickman-director
+    ports:
+      - "${DIRECTOR_PORT:-4310}:4310"
+    environment:
+      DIRECTOR_HOST: "0.0.0.0"
+      DIRECTOR_PORT: "4310"
+      # OpenCode Go / Console API anahtarı (opencode run --standalone bunu okur)
+      OPENCODE_API_KEY: "${OPENCODE_API_KEY:-}"
+      # Speechify — birden fazla anahtar virgülle ayrılabilir
+      SPEECHIFY_API_KEYS: "${SPEECHIFY_API_KEYS:-}"
+      SPEECHIFY_TTS_MODEL: "${SPEECHIFY_TTS_MODEL:-simba-3.5}"
+      SPEECHIFY_DEFAULT_VOICE: "${SPEECHIFY_DEFAULT_VOICE:-yusuf}"
+      # İsterseniz model sağlayıcısını buradan değiştirin
+      # OPENCODE_CONFIG: "/config/opencode.json"
+    volumes:
+      - director-jobs:/app/director-console/jobs
+      - director-compose:/app/director-console/compose-jobs
+      - director-auto:/app/director-console/auto-jobs
+      # OpenCode oturumları/yetkilendirme kalıcı olsun
+      - opencode-data:/root/.local/share/opencode
+      - opencode-config:/root/.config/opencode
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4310/api/config').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  director-jobs:
+  director-compose:
+  director-auto:
+  opencode-data:
+  opencode-config:

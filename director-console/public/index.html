@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stickman Director Console</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">SD</div>
+      <div>
+        <h1>Stickman Director</h1>
+        <p>stickman-video-director · üretim konsolu</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="doctorBadge" class="badge badge-muted">Ctrl kontrol ediliyor…</span>
+      <span id="authBadge" class="badge badge-muted">OpenCode kontrol ediliyor…</span>
+      <span id="ttsBadge" class="badge badge-muted">Speechify kontrol ediliyor…</span>
+      <span class="badge badge-ghost">Yerel · <span id="portLabel">4310</span></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel create-panel">
+      <div class="panel-head">
+        <h2>Yeni üretim</h2>
+        <span class="sub">Pipeline repoda, arayüz burada</span>
+      </div>
+
+      <form id="jobForm" autocomplete="off">
+        <label class="field">
+          <span>Başlık</span>
+          <input id="f-title" name="title" placeholder="Derinkuyu’da 21 gün mahsur kaldın" required>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Stil</span>
+            <select id="f-style" name="style"></select>
+          </label>
+          <label class="field">
+            <span>Model</span>
+            <select id="f-model" name="model"></select>
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Kalite</span>
+          <div class="segment" id="qualityGroup">
+            <button type="button" class="seg" data-value="draft"><b>Taslak</b><small>hızlı, 720p</small></button>
+            <button type="button" class="seg active" data-value="final"><b>Final</b><small>referans + kalite kapıları</small></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Mod</span>
+          <div class="segment" id="modeGroup">
+            <button type="button" class="seg active" data-value="code"><b>Code Engine</b><small>yerel render</small></button>
+            <button type="button" class="seg" data-value="model"><b>Model Engine</b><small>ücretli · onaylı</small></button>
+          </div>
+          <p class="hint" id="modeHint">Kod modu: görsel/video modeli kredisi gerekmez.</p>
+        </div>
+
+        <div class="field-row three">
+          <label class="field">
+            <span>Dil</span>
+            <select id="f-language" name="language">
+              <option value="tr" selected>Türkçe</option>
+              <option value="en">English</option>
+              <option value="de">Deutsch</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="pt">Português</option>
+              <option value="it">Italiano</option>
+              <option value="ru">Русский</option>
+              <option value="ar">العربية</option>
+              <option value="hi">हिन्दी</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="zh">中文</option>
+              <option value="id">Bahasa Indonesia</option>
+              <option value="__custom__">Diğer (özel)…</option>
+            </select>
+          </label>
+          <label class="field"><span>Oran</span><select name="ratio"><option>16:9</option><option>9:16</option></select></label>
+          <label class="field">
+            <span>Süre</span>
+            <div class="duration-wrap">
+              <input type="range" id="f-durationRange" min="30" max="1800" step="30" value="120" aria-label="Video süresi">
+              <output id="durationLabel">2 dk</output>
+            </div>
+          </label>
+        </div>
+        <div class="dur-presets" id="durPresets">
+          <button type="button" data-sec="30">30 sn</button>
+          <button type="button" data-sec="120">2 dk</button>
+          <button type="button" data-sec="300">5 dk</button>
+          <button type="button" data-sec="600">10 dk</button>
+          <button type="button" data-sec="1800">30 dk</button>
+        </div>
+        <input class="field" id="f-languageCustom" name="languageCustom" placeholder="Dil kodu (ör. nl)" maxlength="16" hidden>
+
+        <label class="field">
+          <span>Tür / format</span>
+          <select id="f-genre" name="genre">
+            <option value="survival-sim" selected>Survival · hayatta kalma</option>
+            <option value="story">Hikâye / anlatı</option>
+            <option value="explainer">Explainer · açıklayıcı</option>
+            <option value="thriller">Gerilim</option>
+            <option value="horror">Korku</option>
+            <option value="documentary">Belgesel</option>
+            <option value="true-crime">Gerçek suç</option>
+            <option value="contrarian">Tez karşıtı / contradiction</option>
+            <option value="listicle">Liste / top 10</option>
+            <option value="tutorial">Eğitim / nasıl yapılır</option>
+            <option value="biography">Biyografi</option>
+            <option value="history">Tarih</option>
+            <option value="tech">Teknoloji</option>
+            <option value="finance">Finans</option>
+            <option value="motivation">Motivasyon</option>
+            <option value="__custom__">Diğer (özel)…</option>
+          </select>
+        </label>
+        <input class="field" id="f-genreCustom" name="genreCustom" placeholder="Özel tür (ör. survival-sim)" maxlength="60" hidden>
+
+        <div class="compose-box">
+          <div class="compose-head"><span>Konu &amp; senaryo üret</span><small>Tek fikirden taslak</small></div>
+          <label class="field">
+            <span>Fikir / konu tohumu</span>
+            <textarea id="f-idea" rows="2" placeholder="Örn. Kapadokya'da volkanik patlama sonrası 21 gün mahsur kalan bir gezgin…"></textarea>
+          </label>
+          <div class="field-row">
+            <label class="field"><span>Taslak modeli</span><select id="f-composeModel"></select></label>
+            <button type="button" class="ghost compose-btn" id="composeBtn">Üret</button>
+          </div>
+          <p id="composeMsg" class="hint">Ürettikten sonra senaryo ve storyboard aşağıya doldurulur; düzenleyebilirsiniz.</p>
+          <button type="button" class="auto-btn" id="automateBtn">Tümünü üret: konu → senaryo → Speechify sesleri → film</button>
+          <p id="autoMsg" class="hint">Tek fikirle tüm akışı başlatır. Speechify anahtarı ve OpenCode bağlantısı gerekir.</p>
+        </div>
+
+        <label class="field">
+          <span>Senaryo</span>
+          <textarea name="script" rows="5" placeholder="Bölüm bölüm anlatım metni…"></textarea>
+        </label>
+
+        <label class="field">
+          <span>Storyboard</span>
+          <textarea name="storyboard" rows="4" placeholder="### S001 — sahne özeti, süre, görsel…"></textarea>
+        </label>
+
+        <label class="field">
+          <span>Seri / karakter notları <em>(isteğe bağlı)</em></span>
+          <textarea name="series" rows="2" placeholder="Karakter kimliği, kıyafet, tekrar eden öğeler…"></textarea>
+        </label>
+
+        <div class="field-row">
+          <label class="field"><span>Speechify sesi</span><select id="f-voiceSelect"></select></label>
+          <label class="field">
+            <span>TTS modeli</span>
+            <select id="f-ttsModel">
+              <option value="simba-3.5" selected>Simba 3.5</option>
+              <option value="simba-3.2">Simba 3.2</option>
+              <option value="simba-3.0">Simba 3.0</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Speechify sesleri <em>(elle yükleme isteğe bağlı)</em></span>
+          <div id="dropzone" class="dropzone">
+            <input type="file" id="f-voice" accept="audio/*" multiple hidden>
+            <div class="drop-inner">
+              <strong>Ses dosyalarını bırak veya seç</strong>
+              <small>MP3/WAV · sıralı isimlendir (ses-1.mp3 …) · Kokoro’ya geçilmez</small>
+            </div>
+          </div>
+          <ul id="voiceList" class="voice-list"></ul>
+        </div>
+
+        <label class="check" id="paidCheck" hidden>
+          <input type="checkbox" name="paidApproved">
+          <span>Ücretli Flow/video üretimi için bütçe onayı veriyorum.</span>
+        </label>
+
+        <button class="primary" type="submit" id="submitBtn">Üretimi başlat →</button>
+        <p id="formMsg" class="form-msg"></p>
+      </form>
+    </aside>
+
+    <section class="main">
+      <div class="panel jobs-panel">
+        <div class="panel-head">
+          <h2>İşler</h2>
+          <button class="ghost small" id="refreshBtn">Yenile</button>
+        </div>
+        <div id="jobList" class="job-list">
+          <div class="empty">Henüz iş yok. Soldan bir üretim başlat.</div>
+        </div>
+      </div>
+
+      <div class="panel detail-panel" id="detailPanel">
+        <div class="empty detail-empty">Bir iş seçtiğinde üretim durumu, video ve loglar burada görünür.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
