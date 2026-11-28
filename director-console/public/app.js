@@ -66,6 +66,22 @@ function fileUrl(jobId, rel) {
   return `/api/jobs/${jobId}/file?path=${encodeURIComponent(rel)}`;
 }
 
+function updateBadges(config) {
+  const d = $('#doctorBadge');
+  if (!d) return;
+  d.textContent = config.doctor?.ok ? 'Kurulum hazır ✓' : 'Kurulum kontrolü başarısız';
+  d.className = `badge ${config.doctor?.ok ? 'badge-good' : 'badge-bad'}`;
+  d.title = config.doctor?.detail || '';
+  const a = $('#authBadge');
+  a.textContent = config.opencodeAuth?.connected ? 'OpenCode bağlı ✓' : 'OpenCode girişi yok';
+  a.className = `badge ${config.opencodeAuth?.connected ? 'badge-good' : 'badge-bad'}`;
+  a.title = config.opencodeAuth?.detail || '';
+  const t = $('#ttsBadge');
+  t.textContent = config.speechify?.configured ? `Speechify · ${config.speechify.keys} anahtar` : 'Speechify anahtarı yok';
+  t.className = `badge ${config.speechify?.configured ? 'badge-good' : 'badge-warn'}`;
+  t.title = config.speechify?.configured ? `Model: ${config.speechify.model}` : 'director-console/.env içine SPEECHIFY_API_KEYS yazın';
+}
+
 function populate() {
   const config = state.config;
   const { styles, models, defaultModel, doctor } = config;
@@ -82,23 +98,11 @@ function populate() {
     `<option value="${m.id}"${m.id === defaultModel ? ' selected' : ''} title="${escapeHtml(m.note)}">${m.label}${m.tier === 'draft' ? ' · ücretsiz' : ''}</option>`
   ).join('');
 
-  const d = $('#doctorBadge');
-  d.textContent = doctor.ok ? 'Kurulum hazır ✓' : 'Kurulum kontrolü başarısız';
-  d.className = `badge ${doctor.ok ? 'badge-good' : 'badge-bad'}`;
-  d.title = doctor.detail || '';
+  updateBadges(config);
   const draftFirst = models.find((m) => m.tier === 'draft') || models[0];
   $('#f-composeModel').innerHTML = models.map((m) =>
     `<option value="${m.id}"${m.id === draftFirst.id ? ' selected' : ''} title="${escapeHtml(m.note)}">${m.label}</option>`
   ).join('');
-  const a = $('#authBadge');
-  a.textContent = config.opencodeAuth?.connected ? 'OpenCode bağlı ✓' : 'OpenCode girişi yok';
-  a.className = `badge ${config.opencodeAuth?.connected ? 'badge-good' : 'badge-bad'}`;
-  a.title = config.opencodeAuth?.detail || '';
-  const t = $('#ttsBadge');
-  t.textContent = config.speechify?.configured ? `Speechify · ${config.speechify.keys} anahtar` : 'Speechify anahtarı yok';
-  t.className = `badge ${config.speechify?.configured ? 'badge-good' : 'badge-warn'}`;
-  t.title = config.speechify?.configured ? `Model: ${config.speechify.model}` : 'director-console/.env içine SPEECHIFY_API_KEYS yazın';
-
   $('#f-ttsModel').value = config.speechify?.model || 'simba-3.5';
   renderVoices();
 
@@ -645,6 +649,10 @@ async function handleDetailClick(e) {
 
 async function refresh() {
   try {
+    if (!state.lastBadgeRefresh || Date.now() - state.lastBadgeRefresh > 15_000) {
+      state.lastBadgeRefresh = Date.now();
+      api('/api/config').then(updateBadges).catch(() => {});
+    }
     const { jobs } = await api('/api/jobs');
     state.jobs = jobs;
     if (!jobs.some((j) => j.id === state.selectedId)) state.selectedId = jobs[0]?.id || null;

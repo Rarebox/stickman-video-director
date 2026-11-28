@@ -52,13 +52,24 @@ function readBody(req, limit = 220 * 1024 * 1024) {
 
 let authCache = { at: 0, result: null };
 function openCodeAuth() {
-  if (Date.now() - authCache.at < 60_000 && authCache.result) return authCache.result;
-  let result = { connected: false, detail: 'OpenCode CLI bulunamadı' };
+  if (Date.now() - authCache.at < 30_000 && authCache.result) return authCache.result;
+  const envKey = ['OPENCODE_API_KEY', 'OPENCODE_ZEN_API_KEY']
+    .find((name) => String(process.env[name] || '').trim().length >= 8);
+  let result = {
+    connected: !!envKey,
+    detail: envKey ? `${envKey} ortam değişkeni tanımlı` : 'OpenCode CLI bulunamadı',
+  };
   try {
     const r = spawnSync('opencode', ['auth', 'list'], { encoding: 'utf8', timeout: 20_000 });
     const text = ((r.stdout || '') + (r.stderr || '')).replace(/\x1B\[[0-9;]*m/g, '').trim();
-    result = { connected: /stored/i.test(text), detail: text.slice(0, 300) || '(boş)' };
-  } catch (err) { result.detail = err.message; }
+    if (/stored|environment|configured|connected/i.test(text)) {
+      result = { connected: true, detail: text.slice(0, 300) };
+    } else if (!envKey) {
+      result = { connected: false, detail: text.slice(0, 300) || '(boş)' };
+    }
+  } catch (err) {
+    if (!envKey) result.detail = err.message;
+  }
   authCache = { at: Date.now(), result };
   return result;
 }
