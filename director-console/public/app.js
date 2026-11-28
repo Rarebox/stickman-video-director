@@ -99,13 +99,54 @@ function populate() {
   t.className = `badge ${config.speechify?.configured ? 'badge-good' : 'badge-warn'}`;
   t.title = config.speechify?.configured ? `Model: ${config.speechify.model}` : 'director-console/.env içine SPEECHIFY_API_KEYS yazın';
 
-  const preferred = config.speechify?.defaultVoice || 'yusuf';
-  $('#f-voiceSelect').innerHTML = state.voices.map((v) =>
-    `<option value="${escapeHtml(v.id)}"${v.id === preferred ? ' selected' : ''}>${escapeHtml(v.label || v.id)} · ${escapeHtml(v.locale || '')}</option>`
-  ).join('');
   $('#f-ttsModel').value = config.speechify?.model || 'simba-3.5';
+  renderVoices();
 
   $('#portLabel').textContent = location.port || '80';
+}
+
+function voiceLocale(locale) { return String(locale || '').toLowerCase().slice(0, 2); }
+
+function renderVoices() {
+  const select = $('#f-voiceSelect');
+  if (!select) return;
+  const lang = String(state.getLanguage() || 'tr').toLowerCase().slice(0, 2);
+  const showAll = !!$('#f-showAllVoices')?.checked;
+  const matching = showAll ? state.voices : state.voices.filter((v) => voiceLocale(v.locale) === lang);
+  const pool = matching.length ? matching : state.voices;
+  const current = select.value;
+  const preferred = state.config?.speechify?.defaultVoice || 'yusuf';
+  const chosen = pool.some((v) => v.id === current) ? current
+    : pool.some((v) => v.id === preferred) ? preferred : (pool[0]?.id || '');
+  select.innerHTML = pool.map((v) =>
+    `<option value="${escapeHtml(v.id)}">${escapeHtml(v.label || v.id)} · ${escapeHtml(v.locale || '—')}</option>`
+  ).join('');
+  if (chosen) select.value = chosen;
+  const hint = $('#voiceHint');
+  if (hint) hint.textContent = showAll
+    ? `Tüm dillerden ${pool.length} ses listeleniyor.`
+    : `${lang.toUpperCase()} için ${pool.length} ses. Farklı dil için dil alanını değiştirin veya tüm sesleri gösterin.`;
+}
+
+async function previewVoice() {
+  const btn = $('#voicePreviewBtn');
+  const voice = $('#f-voiceSelect').value;
+  if (!voice || btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const res = await api('/api/tts/preview', {
+      method: 'POST',
+      body: JSON.stringify({
+        voice,
+        model: $('#f-ttsModel').value,
+        language: state.getLanguage(),
+        text: 'Merhaba, bu sesin kısa bir önizlemesidir. Birkaç saniye sonra devam edeceğiz.',
+      }),
+    });
+    await new Audio(`data:audio/mpeg;base64,${res.audio}`).play();
+  } catch (err) { alert(err.message); }
+  finally { btn.disabled = false; btn.textContent = '▶ Dinle'; }
 }
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -129,7 +170,12 @@ function setupForm() {
   state.syncSelects = () => {
     $('#f-language').dispatchEvent(new Event('change'));
     $('#f-genre').dispatchEvent(new Event('change'));
+    renderVoices();
   };
+  $('#f-language').addEventListener('change', renderVoices);
+  $('#f-languageCustom').addEventListener('input', renderVoices);
+  $('#f-showAllVoices').addEventListener('change', renderVoices);
+  $('#voicePreviewBtn').addEventListener('click', previewVoice);
 
   $('#qualityGroup').addEventListener('click', (e) => {
     const btn = e.target.closest('.seg');
@@ -345,12 +391,12 @@ function addVoices(files) {
     const reader = new FileReader();
     reader.onload = () => {
       state.voiceFiles.push({ name: f.name, data: String(reader.result).split(',')[1] });
-      renderVoices();
+      renderVoiceFiles();
     };
     reader.readAsDataURL(f);
   });
 }
-function renderVoices() {
+function renderVoiceFiles() {
   $('#voiceList').innerHTML = state.voiceFiles.map((f) =>
     `<li>${f.name} · ${fmtSize(Math.round(f.data.length * 0.75))}</li>`).join('');
 }

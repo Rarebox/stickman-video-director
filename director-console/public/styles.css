@@ -70,7 +70,17 @@ body {
 .panel-head h2 { margin: 0; font-size: 15px; letter-spacing: -.2px; }
 .sub { color: var(--muted); font-size: 11.5px; }
 
-.create-panel form { padding: 16px 18px 22px; }
+.create-panel form { padding: 6px 18px 22px; }
+.form-section { padding: 14px 0 16px; border-bottom: 1px solid var(--line); }
+.form-section:last-child { border-bottom: none; padding-bottom: 2px; }
+.form-section h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+.form-section h3 span { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 6px; background: #f5a62322; color: var(--accent); font-size: 11px; font-weight: 800; }
+.voice-pick { display: flex; gap: 6px; }
+.voice-pick select { flex: 1; min-width: 0; }
+.voice-pick button { white-space: nowrap; }
+.or { position: relative; text-align: center; margin: 14px 0 8px; }
+.or:before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.or span { position: relative; background: var(--bg-2); padding: 0 8px; color: var(--muted); font-size: 10.5px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; min-width: 0; }
 .field > span { font-size: 12px; color: var(--muted); font-weight: 600; }
 .field em { font-style: normal; opacity: .65; font-weight: 400; }
@@ -130,9 +140,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .dur-presets button.on { color: var(--accent); border-color: var(--accent); background: #f5a62314; }
 
 .auto-btn {
-  width: 100%; margin-top: 9px; padding: 9px; font-weight: 700; font-size: 11.5px;
-  border-color: #3ddc9755; color: var(--green); background: #3ddc9710;
+  width: 100%; margin-top: 6px; padding: 12px; font-weight: 800; font-size: 12.5px;
+  border: none; color: #07241a; background: linear-gradient(135deg, #3ddc97, #20b486);
+  box-shadow: 0 8px 22px #3ddc9726;
 }
+.auto-btn:disabled { opacity: .5; }
+.start-section .primary { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); box-shadow: none; font-weight: 600; }
 
 .compose-box {
   border: 1px solid #3a4354; border-radius: 11px; padding: 11px 12px; margin-bottom: 14px;

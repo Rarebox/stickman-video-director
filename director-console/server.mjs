@@ -11,7 +11,7 @@ import {
 import { startOrContinue, stopJob, isRunning, recoverInterrupted } from './lib/runner.mjs';
 import { createCompose, getCompose, listCompose } from './lib/composer.mjs';
 import { loadEnv } from './lib/env.mjs';
-import { speechifyStatus, listVoices } from './lib/speechify.mjs';
+import { speechifyStatus, listVoices, speakScene } from './lib/speechify.mjs';
 import { createAuto, getAuto, listAuto } from './lib/automate.mjs';
 import { APPROVAL_TEXT, PUBLISHING_TEXT, readPublishing } from './lib/publishing.mjs';
 
@@ -139,6 +139,21 @@ async function handleApi(req, res, url) {
   if (url.pathname === '/api/tts/voices' && req.method === 'GET') {
     try { return json(res, 200, { voices: await listVoices() }); }
     catch (err) { return json(res, 200, { voices: [] , error: err.message }); }
+  }
+
+  if (url.pathname === '/api/tts/preview' && req.method === 'POST') {
+    const body = await readBody(req);
+    const text = String(body.text || 'Bu bir ses önizlemesidir. Birkaç saniye sonra devam edeceğiz.').slice(0, 200);
+    try {
+      const audio = await speakScene(text, {
+        voice: body.voice,
+        model: body.model,
+        language: body.language,
+      });
+      return json(res, 200, { audio: audio.data, voice: audio.voice, model: audio.model });
+    } catch (err) {
+      return json(res, 400, { error: err.message });
+    }
   }
 
   if (url.pathname === '/api/automate' && req.method === 'GET') {
