@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export const APPROVAL_TEXT = `Kullanıcı Director Console'da önizlemeyi açıkça ONAYLADI. Tekrar onay isteme.
+Şimdi:
+1. Gerçek önizleme karelerini/sesini izleyerek kalan görsel, altyazı ve metin kontrollerini tamamla; bulduğun kusurları onar.
+2. Tam filmi render et: film-project/output/film.mp4 ve gerekirse film/video.mp4. Süre, anlatım ve sahne akışı bozulmasın.
+3. Gerçekten izlediğin kareler ve dinlediğin ses üzerinden REVIEW.md yaz; teknik check'i kabul olarak sunma.
+4. Stilin gerektirdiği bağımsız review/approval kayıtlarını mevcut kanıtlarla tamamla; eksikse dürüstçe belirt.`;
+
 export const PUBLISHING_TEXT = `Kullanıcı final videoyu onayladı ve High-CTR Thumbnail & Publishing Kit istedi.
 Önce skill/references/thumbnail-publishing-kit.md dosyasını oku ve BEŞ kalemi de teslim et. Mevcut film-project/, brief, onaylanmış karakter/stil ve gerçek final kurguyu kullan; yeni bir şey uydurma.
 

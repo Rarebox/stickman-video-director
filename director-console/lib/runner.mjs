@@ -5,6 +5,7 @@ import { JOBS_ROOT } from './config.mjs';
 import { jobWorkspace, readState, saveState, detectStage } from './store.mjs';
 import { PUBLISHING_TEXT } from './publishing.mjs';
 import { ensureThumbnail } from './thumbnail.mjs';
+import { saveContent } from './content.mjs';
 
 const processes = new Map();
 const ANSI = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
@@ -68,6 +69,7 @@ function finish(id, code) {
     job.status = 'error';
     job.error = `OpenCode ${code === null ? 'beklenmedik şekilde kapandı' : `${code} koduyla çıktı`}`;
   }
+  if (job.status === 'done') saveContent(jobWorkspace(id), job.title);
   const shouldAutoPublish = job.status === 'done' && job.autoPublish && !job.publishingStarted;
   if (shouldAutoPublish) {
     job.publishingStarted = true;
@@ -88,6 +90,7 @@ function finish(id, code) {
     Promise.resolve(ensureThumbnail(jobWorkspace(id), title))
       .then((made) => {
         if (made) appendLog(id, '\n[console] Thumbnail üretilemedi; final kareden yedek kapak oluşturuldu.\n');
+        saveContent(jobWorkspace(id), job.title);
       })
       .catch(() => {});
   }

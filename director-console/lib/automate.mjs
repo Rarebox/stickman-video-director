@@ -4,8 +4,9 @@ import crypto from 'node:crypto';
 import { CONSOLE_ROOT } from './config.mjs';
 import { createCompose, waitForCompose, parseScenes } from './composer.mjs';
 import { speakScene } from './speechify.mjs';
-import { createJob } from './store.mjs';
+import { createJob, readState } from './store.mjs';
 import { startOrContinue } from './runner.mjs';
+import { APPROVAL_TEXT } from './publishing.mjs';
 
 const AUTO_ROOT = path.join(CONSOLE_ROOT, 'auto-jobs');
 const dirOf = (id) => path.join(AUTO_ROOT, id);
@@ -35,6 +36,22 @@ export function listAuto() {
     .map((d) => load(d.name))
     .filter(Boolean)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+async function autoApprovePreview(jobId, state) {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < 90 * 60 * 1000) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const job = readState(jobId);
+    if (!job) return;
+    if (job.status === 'awaiting-approval' || (job.stage === 'preview' && !job.running)) {
+      note(state, 'Önizleme otomatik onaylandı; tam render başlıyor');
+      startOrContinue(jobId, APPROVAL_TEXT, { continueSession: true });
+      return;
+    }
+    if (['done', 'error', 'stopped', 'interrupted'].includes(job.status)) return;
+  }
+  note(state, 'Önizleme 90 dakika içinde gelmedi; otomatik onay atlandı');
 }
 
 async function run(state, payload) {
@@ -109,6 +126,13 @@ async function run(state, payload) {
   if (!started.ok) throw new Error(started.error || 'Director başlatılamadı');
 
   state.jobId = job.id;
+  if (payload.autoApprove) {
+    state.step = 'awaiting-preview';
+    state.progress = 85;
+    note(state, 'Önizleme bekleniyor; onay gelince tam render otomatik başlayacak');
+    save(state);
+    await autoApprovePreview(job.id, state);
+  }
   state.step = 'done';
   state.status = 'done';
   state.progress = 100;
@@ -123,6 +147,7 @@ export function createAuto(payload) {
     style: payload.style || 'survival-thriller',
     model: payload.model || 'opencode-go/glm-5.3-flash',
     composeModel: payload.composeModel || 'opencode-go/hy4-flash-free',
+    autoApprove: !!payload.autoApprove,
     voice: payload.voice || '',
     ttsModel: payload.ttsModel || '',
     language: payload.language || 'tr',

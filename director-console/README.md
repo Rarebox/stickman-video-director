@@ -24,7 +24,7 @@ cd skills/directing-stickman-videos && npm ci && node scripts/autopilot.mjs doct
 
 ## Akış
 
-1. Tarayıcıdan tek cümlelik fikir girilir. **Konu & senaryo üret** sadece metin taslağı üretir; **Tümünü üret** ise tek tıkla konu → senaryo → storyboard → Speechify sesleri → timeline → Director işi → filmi zincirler. (Askumo/HypeStudio'ya gerek yok; istersen metni elle de yazabilir/yapıştırabilirsin.)
+1. Tarayıcıdan tek cümlelik fikir girilir. **Konu & senaryo üret** sadece metin taslağı üretir; **Tümünü üret** ise tek tıkla konu → senaryo → storyboard → Speechify sesleri → timeline → Director işi → önizleme → tam render → Publishing Kit zincirini başlatır. "Önizlemeyi otomatik onayla" kutusu açıksa (varsayılan) ara onay adımı da otomatik geçilir; kapalıysa önizleme sonrası tek tıkla onay gerekir. (Askumo/HypeStudio'ya gerek yok; istersen metni elle de yazabilir/yapıştırabilirsin.)
 2. Başlık, stil, model, kalite (Taslak/Final), mod (Code/Model), dil, oran seçilir. Süre 30 sn – 30 dk arası slider + hazır değerlerle ayarlanır. Dil ve tür dropdown'dan seçilir; "Diğer (özel)…" ile serbest giriş de mümkün.
 3. Senaryo + storyboard + isteğe bağlı Speechify ses dosyaları yüklenir.
 3. Konsol `director-console/jobs/<id>/` klasöründe paketi kurar:
@@ -33,7 +33,8 @@ cd skills/directing-stickman-videos && npm ci && node scripts/autopilot.mjs doct
 4. `opencode run --auto --model <model> "$(cat DIRECTOR_PROMPT.txt)"` arka planda başlar; çıktı `log.txt`'e yazılır.
 5. Önizleme çıkınca iş "Onay bekliyor" durumuna geçer. Tarayıcıdan **Önizlemeyi onayla · tam render** denir; aynı oturum `--continue` ile devam eder.
 6. Tam film çıkınca video oynatıcıda izlenir, `REVIEW.md` ve tüm dosyalar indirilebilir. Formdaki **"Publishing Kit'i otomatik üret"** seçiliyse final render'ın ardından aynı oturuma kit talimatı gönderilir; değilse **Thumbnail & Publishing Kit** düğmesiyle elle başlatılır.
-7. Kit çıktısı `publishing/` altında: `thumbnail.png` (1280×720), `youtube.json` (başlık, 5 başlık adayı, açıklama, etiketler, doğrulanmış bölümler, sabit yorum, kontrol listesi), `metadata.md` ve kopyalanabilir düz metin dosyaları. Konsol sağ panelde kapak görselini gösterir; başlık/açıklama/etiketler için kopyala düğmeleri ve dosya indirme bağlantıları sunar. YouTube'a otomatik yükleme yapılmaz; dosyalar yüklemeye hazır bırakılır.
+7. Her işin yazı içerikleri `content.json` dosyasına kaydedilir: başlık, senaryo, storyboard, seri notları, brief, ses zaman çizelgesi, YouTube başlıkları/açıklama/etiketler/bölümler/sabit yorum/kontrol listesi. Video dosyalarını indirip ayrı saklayabilirsiniz; metin kaydı iş klasöründe ve ZIP'te durur. `GET /api/jobs/:id/content` ile JSON olarak da okunabilir.
+8. Kit çıktısı `publishing/` altında: `thumbnail.png` (1280×720), `youtube.json` (başlık, 5 başlık adayı, açıklama, etiketler, doğrulanmış bölümler, sabit yorum, kontrol listesi), `metadata.md` ve kopyalanabilir düz metin dosyaları. Konsol sağ panelde kapak görselini gösterir; başlık/açıklama/etiketler için kopyala düğmeleri ve dosya indirme bağlantıları sunar. YouTube'a otomatik yükleme yapılmaz; dosyalar yüklemeye hazır bırakılır.
 
 ## API
 

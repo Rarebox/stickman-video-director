@@ -288,7 +288,7 @@ async function automateAll() {
   btn.disabled = true;
   msg.style.color = '';
   msg.textContent = 'Başlatılıyor…';
-  const stepLabel = { compose: 'Konu ve senaryo yazılıyor', voice: 'Speechify sesleri üretiliyor', job: 'Director işi kuruluyor', done: 'Tamamlandı' };
+  const stepLabel = { compose: 'Konu ve senaryo yazılıyor', voice: 'Speechify sesleri üretiliyor', job: 'Director işi kuruluyor', 'awaiting-preview': 'Önizleme bekleniyor, otomatik onaylanacak', done: 'Tamamlandı' };
   try {
     const fd = new FormData($('#jobForm'));
     const { run } = await api('/api/automate', {
@@ -303,6 +303,7 @@ async function automateAll() {
         mode: state.mode,
         quality: state.quality,
         autoPublish: !!fd.get('autoPublish'),
+        autoApprove: !!fd.get('autoApprove'),
         model: $('#f-model').value,
         composeModel: $('#f-composeModel').value,
         voice: $('#f-voiceSelect').value,
@@ -536,6 +537,7 @@ async function updatePublishing(id) {
         ${kit.thumbnail ? `<a class="badge badge-good" style="text-decoration:none" href="${kitFile(kit.thumbnail.path.split('/').pop())}" download>Thumbnail indir</a>` : ''}
         <a class="badge" style="text-decoration:none" href="${kitFile('youtube.json')}" download>youtube.json</a>
         <a class="badge" style="text-decoration:none" href="${kitFile('metadata.md')}" download>metadata.md</a>
+        <a class="badge" style="text-decoration:none" href="${fileUrl(id, 'content.json')}" download>content.json</a>
       </div>
     </div>`;
 }

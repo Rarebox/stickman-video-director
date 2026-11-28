@@ -13,7 +13,7 @@ import { createCompose, getCompose, listCompose } from './lib/composer.mjs';
 import { loadEnv } from './lib/env.mjs';
 import { speechifyStatus, listVoices } from './lib/speechify.mjs';
 import { createAuto, getAuto, listAuto } from './lib/automate.mjs';
-import { PUBLISHING_TEXT, readPublishing } from './lib/publishing.mjs';
+import { APPROVAL_TEXT, PUBLISHING_TEXT, readPublishing } from './lib/publishing.mjs';
 
 loadEnv();
 
@@ -123,13 +123,6 @@ function serveZip(res, id) {
   zip.on('close', () => res.end());
 }
 
-const APPROVAL_TEXT = `Kullanıcı Director Console'da önizlemeyi açıkça ONAYLADI. Tekrar onay isteme.
-Şimdi:
-1. Gerçek önizleme karelerini/sesini izleyerek kalan görsel, altyazı ve metin kontrollerini tamamla; bulduğun kusurları onar.
-2. Tam filmi render et: film-project/output/film.mp4 ve gerekirse film/video.mp4. Süre, anlatım ve sahne akışı bozulmasın.
-3. Gerçekten izlediğin kareler ve dinlediğin ses üzerinden REVIEW.md yaz; teknik check'i kabul olarak sunma.
-4. Stilin gerektirdiği bağımsız review/approval kayıtlarını mevcut kanıtlarla tamamla; eksikse dürüstçe belirt.`;
-
 async function handleApi(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // api, jobs, :id, ...
   if (parts[0] !== 'api') return false;
@@ -218,6 +211,12 @@ async function handleApi(req, res, url) {
 
   if (action === 'publishing' && req.method === 'GET') {
     return json(res, 200, readPublishing(path.join(JOBS_ROOT, id)));
+  }
+
+  if (action === 'content' && req.method === 'GET') {
+    const file = safeFile(id, 'content.json');
+    if (!file) return json(res, 404, { error: 'İçerik kaydı henüz yok' });
+    return json(res, 200, JSON.parse(fs.readFileSync(file, 'utf8')));
   }
 
   if (action === 'zip' && req.method === 'GET') return serveZip(res, id);

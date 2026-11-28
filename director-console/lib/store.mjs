@@ -113,6 +113,7 @@ const OUTPUT_FILES = [
   'REVIEW.md',
   'film-project/project.json',
   'film-project/captions.json',
+  'content.json',
 ];
 
 export function outputs(id) {
