@@ -83,6 +83,7 @@ Technical execution rules:
 - Mutlak dosya yolları kullan. Skill kökü ${workspace ? `${workspace}/skill` : 'skill/'}; "cd ../skill" gibi göreli zincirler kurma.
 - B4 typography "times" değerleri video içindeki gerçek saniyedir; sahne içi göreli saniye değil.
 - project.json içindeki ses/görsel yollarının dosyaları gerçekten işaret ettiğini kontrol et; preview öncesi validate komutunu çalıştır.
+- B4 için storyboard_coverage oluştur: her Sxxx adımını shot_indices ile eşleştir; tabela, telefon, karakter, ortam ve eylem gibi somut zorunlu unsurları required_elements içinde label, layer_ids, visible_at, rendering, status:"pass" ve gerçek gözlem açıklamasıyla kaydet. Aksiyon/Karakter-Prop satırlarındaki tırnaklı görsel yazıları da text/signage öğesi olarak ekle. Eksik/başarısız unsur varsa preview üretme.
 - Teknik araç hatalarını kullanıcıya sormadan düzelt. İlk gerçek preview'den önce tüm final görselleri yeniden üretme veya kozmetik iyileştirme yapma.
 Workflow:
 1. Build the project under film-project/ using the installed autopilot/style workflow (node scripts/autopilot.mjs ... inside skill/ when available). Preserve the repo pipeline; do not rewrite it.

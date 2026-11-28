@@ -63,6 +63,12 @@ For that two-shot example, the picture declaration is:
 
 These are schema examples, not approved story content or a complete project. Use the real author, story, layer IDs, visible region and actual animation times. The opening times above match the default three-second helper example; another opening must use its own choreography. Recompose the region and art for portrait; this landscape geometry does not validate 9:16. Keep text/captions outside the picture evidence region where possible and review actual occlusion.
 
+## Required storyboard coverage
+
+Director Console B4 jobs must declare `storyboard_coverage` in `project.json` and bind every `### Sxxx` storyboard beat to real shot indices. Each beat needs concrete `required_elements` for the scripted props, characters, environment, actions and visible labels. An element records `id`, `kind`, `label`, real `layer_ids`, absolute `visible_at`, `rendering` (`layer_text`, `baked_image` or `scene`), `status: "pass"` and a concrete observation from the actual frame. Quoted signage/display text in storyboard `Aksiyon` or `Karakter/Prop` lines must have a matching text/signage element.
+
+`validate`, `preview` and `render` reject missing beats, uncovered shots, unknown layers, stale storyboard hashes, missing visible labels and failed/missing observations. This is a semantic coverage gate, not independent aesthetic acceptance: the author must still inspect the actual encoded picture and sound.
+
 ## Encoded evidence and independent picture review
 
 `validate` checks the declared picture plan and actual painted local changes. `preview`/`render` then create `output/preview-picture/` or `output/film-picture/`: hash-bound `evidence.json`, unknown `review-template.json`, before/mid/after/hold PNGs and a continuous MP4 clip for **every submitted shot**. Evidence comes from the actual encoded preview/film, not the source stills. Inspect each whole shot, not only selected phase frames. The diagnostics can reject missing, hard-switched or invisible motion; they cannot determine whether an action is meaningful, a threat frightening or a hold well judged.
