@@ -504,10 +504,11 @@ function updateDetail(job) {
   const rel = videoRel(job);
   const video = $('#dVideo');
   if (rel) {
-    const src = fileUrl(job.id, rel);
+    const src = `${fileUrl(job.id, rel)}&v=${encodeURIComponent(job.updatedAt || job.finishedAt || job.createdAt || '')}`;
     if (state.videoSrc !== src) {
       state.videoSrc = src;
       video.src = src;
+      video.load();
     }
     $('#dVideoBox').style.display = '';
     const isFinal = rel.includes('film.mp4') && !rel.includes('preview');

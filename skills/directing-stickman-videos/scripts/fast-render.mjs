@@ -76,6 +76,7 @@ function sceneType(scene) {
   if (/merdiven|basamak|tırman|yukarı doğru/.test(text)) return 'ladder';
   if (/oksijen|fan|havalandırma|nefes|maske|%o2/.test(text)) return 'oxygen';
   if (/kapı|kilit|servis kapak/.test(text)) return 'door';
+  if (/tren|vagon|platform/.test(text)) return 'train';
   if (/damla|su yüksel|su göğs|sel|su katman|derinlik|altmış|60 metre/.test(text)) return 'water';
   return 'train';
 }
@@ -193,25 +194,30 @@ function train(ctx, t, scene, variant = 0) {
   }
 }
 function water(ctx, t, scene, variant = 0) {
-  ctx.fillStyle = '#10282f'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(640, 330, 40, 640, 330, 760); g.addColorStop(0, '#17414a'); g.addColorStop(1, '#07171d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 6; i++) {
-    const x = 120 + i * 210;
-    rounded(ctx, x, 90, 150, 420, 70, '#1b3b42', C.ink, 7);
-    line(ctx, [[x + 75, 90], [x + 75, 510]], '#31545a', 5);
+    ctx.beginPath(); ctx.ellipse(640, 350, 560 - i * 72, 330 - i * 43, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = i % 2 ? '#2b5b63' : '#3c7378'; ctx.lineWidth = 10 - i; ctx.stroke();
   }
-  const level = 350 + variant * 22 + Math.sin(t * 1.4) * 30 + (scene.id === 'S008' ? 110 : 0);
+  line(ctx, [[0, 565], [360, 545], [470, 570], [760, 550], [1280, 568]], '#31545a', 22);
+  const level = 390 + variant * 18 + Math.sin(t * 1.6) * 24 + (scene.id === 'S008' ? 120 : 0);
   ctx.fillStyle = C.water; ctx.fillRect(0, level, W, H - level);
-  for (let i = 0; i < 9; i++) {
-    const y = level + 18 + i * 32 + Math.sin(t * 1.4 + i) * 5;
-    line(ctx, [[0, y], [W, y - 12]], i % 2 ? C.teal2 : C.blue, 3);
+  for (let i = 0; i < 7; i++) {
+    const y = level + 14 + i * 38 + Math.sin(t * 1.8 + i) * 6;
+    line(ctx, [[0, y], [W, y - 10]], i % 2 ? C.teal2 : C.blue, 3);
   }
-  rounded(ctx, 1010, 120, 120, 280, 16, '#e8e0c8', C.ink, 5);
-  text(ctx, '60', 1070, 180, 52, C.ink, 900, 'center'); text(ctx, 'metre', 1070, 230, 26, C.ink, 700, 'center');
-  for (let i = 0; i < 12; i++) {
-    const x = 140 + (i * 97) % 1000, y = H - ((t * 45 + i * 61) % 360);
-    circle(ctx, x, y, 4 + i % 4, 'rgba(127,208,214,0.45)', null);
+  rounded(ctx, 1010, 115, 150, 330, 18, '#e8e0c8', C.ink, 5);
+  text(ctx, 'DERİNLİK', 1085, 155, 22, C.ink, 900, 'center');
+  const depth = Math.min(60, Math.max(0, Math.round(t * 6)));
+  text(ctx, String(depth), 1085, 235, 66, depth >= 55 ? C.coral : C.ink, 900, 'center');
+  text(ctx, 'metre', 1085, 290, 28, C.ink, 700, 'center');
+  for (let i = 0; i <= 6; i++) line(ctx, [[1025, 330 + i * 14], [1042, 330 + i * 14]], C.ink, 3);
+  for (let i = 0; i < 16; i++) {
+    const x = 120 + (i * 83) % 850, y = H - ((t * 52 + i * 47) % 390);
+    circle(ctx, x, y, 4 + i % 5, 'rgba(127,208,214,0.42)', null);
   }
-  stickman(ctx, variant === 1 ? 760 : 560, 610, 1.1, t, scene.id === 'S008' ? 'climb' : variant === 1 ? 'reach' : 'stand');
+  stickman(ctx, variant === 1 ? 720 : 430, 610, 1.1, t, scene.id === 'S008' ? 'climb' : variant === 1 ? 'reach' : 'stand');
 }
 function door(ctx, t, variant = 0) {
   rounded(ctx, 390, 80, 500, 560, 26, '#29454a', C.ink, 9);
@@ -334,17 +340,24 @@ async function encode(workspace, scenes, narration, output, seconds) {
     ff.on('close', code => code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}: ${stderr}`)));
   });
   console.log(`[fast-render] ${mode} · ${duration.toFixed(1)} sn · ${frames} kare · ${W}x${H}@${FPS}`);
-  for (let frame = 0; frame < frames; frame += 1) {
-    const time = frame / FPS;
-    const scene = scenes.find(item => time >= item.start && time < item.start + item.duration) || scenes[scenes.length - 1];
-    const local = Math.max(0, Math.min(scene.duration, time - scene.start));
-    drawScene(ctx, scene, local, time);
-    drawOverlay(ctx, scene, local, time, narration.total);
-    if (!ff.stdin.write(canvas.data())) await once(ff.stdin, 'drain');
-    if (frame > 0 && frame % (FPS * 10) === 0) console.log(`[fast-render] ${Math.round(time)}/${duration.toFixed(0)} sn`);
+  try {
+    for (let frame = 0; frame < frames; frame += 1) {
+      const time = frame / FPS;
+      const scene = scenes.find(item => time >= item.start && time < item.start + item.duration) || scenes[scenes.length - 1];
+      const local = Math.max(0, Math.min(scene.duration, time - scene.start));
+      drawScene(ctx, scene, local, time);
+      drawOverlay(ctx, scene, local, time, narration.total);
+      if (!ff.stdin.write(canvas.data())) await once(ff.stdin, 'drain');
+      if (frame > 0 && frame % (FPS * 10) === 0) console.log(`[fast-render] ${Math.round(time)}/${duration.toFixed(0)} sn`);
+    }
+    ff.stdin.end();
+    await closed;
+  } catch (error) {
+    ff.stdin.destroy();
+    ff.kill('SIGKILL');
+    await closed.catch(() => {});
+    throw error;
   }
-  ff.stdin.end();
-  await closed;
   return {duration, frames};
 }
 function writeProject(workspace, scenes, duration) {
