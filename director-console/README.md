@@ -25,7 +25,7 @@ cd skills/directing-stickman-videos && npm ci && node scripts/autopilot.mjs doct
 ## Akış
 
 1. Tarayıcıdan tek cümlelik fikir girilir. **Konu & senaryo üret** sadece metin taslağı üretir; **Tümünü üret** ise tek tıkla konu → senaryo → storyboard → Speechify sesleri → timeline → Director işi → önizleme → tam render → Publishing Kit zincirini başlatır. "Önizlemeyi otomatik onayla" kutusu açıksa (varsayılan) ara onay adımı da otomatik geçilir; kapalıysa önizleme sonrası tek tıkla onay gerekir. (Askumo/HypeStudio'ya gerek yok; istersen metni elle de yazabilir/yapıştırabilirsin.)
-2. Başlık, stil, model, kalite (Taslak/Hızlı/Final), mod (Code/Model), dil, oran seçilir. Hızlı mod 720p, erken önizleme ve sınırlı onarım hedefler. Survival Thriller için OpenCode yerine deterministik sahne şablonları kullanılır; model çağrısı olmadan programatik animasyon, altyazı ve render üretilir. Süre 30 sn – 30 dk arası slider + hazır değerlerle ayarlanır. Dil ve tür dropdown'dan seçilir; "Diğer (özel)…" ile serbest giriş de mümkün.
+2. Başlık, stil, model, kalite (Taslak/Hızlı/Final), mod (Code/Model), dil, oran seçilir. Hızlı mod 720p, 3 saniyelik çekimler, erken önizleme ve sınırlı onarım hedefler. Survival Thriller için OpenCode yerine deterministik sahne şablonları kullanılır; model çağrısı olmadan programatik animasyon, kamera açıları, altyazı ve render üretilir. Süre 30 sn – 30 dk arası slider + hazır değerlerle ayarlanır. Dil ve tür dropdown'dan seçilir; "Diğer (özel)…" ile serbest giriş de mümkün.
 3. Senaryo + storyboard + isteğe bağlı Speechify ses dosyaları yüklenir.
 3. Konsol `director-console/jobs/<id>/` klasöründe paketi kurar:
    - `skill` → repo içindeki `skills/directing-stickman-videos` (sembolik bağlantı)

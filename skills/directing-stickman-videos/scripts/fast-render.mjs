@@ -171,7 +171,7 @@ function background(ctx, t) {
   for (let x = -100; x < W + 100; x += 90) { ctx.beginPath(); ctx.moveTo(x + Math.sin(t * 0.2) * 10, 0); ctx.lineTo(x - 180, H); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
-function train(ctx, t, scene) {
+function train(ctx, t, scene, variant = 0) {
   rounded(ctx, 70, 70, 1140, 560, 40, '#20383d', C.ink, 8);
   ctx.fillStyle = '#0d2228'; ctx.fillRect(110, 120, 1060, 300);
   for (let i = 0; i < 3; i++) {
@@ -187,19 +187,19 @@ function train(ctx, t, scene) {
   const flicker = Math.sin(t * 17) > 0.82 ? 0.25 : 1;
   ctx.globalAlpha = flicker; rounded(ctx, 565, 88, 150, 24, 12, C.gold, C.ink, 4); ctx.globalAlpha = 1;
   rounded(ctx, 960, 260, 150, 82, 10, '#e8e0c8', C.ink, 5); text(ctx, '60 m', 1035, 301, 40, C.ink, 900, 'center');
-  stickman(ctx, 480, 540, 1.05, t, 'sit');
+  stickman(ctx, variant === 1 ? 700 : 480, 540, variant === 1 ? 1.25 : 1.05, t, variant === 1 ? 'reach' : variant === 2 ? 'stand' : 'sit');
   if (scene.id === 'S001') {
     ctx.globalAlpha = 0.18 + 0.12 * Math.sin(t * 2); ctx.fillStyle = C.blue; ctx.fillRect(650, 120, 580, 300); ctx.globalAlpha = 1;
   }
 }
-function water(ctx, t, scene) {
+function water(ctx, t, scene, variant = 0) {
   ctx.fillStyle = '#10282f'; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 6; i++) {
     const x = 120 + i * 210;
     rounded(ctx, x, 90, 150, 420, 70, '#1b3b42', C.ink, 7);
     line(ctx, [[x + 75, 90], [x + 75, 510]], '#31545a', 5);
   }
-  const level = 360 + Math.sin(t * 0.9) * 24 + (scene.id === 'S008' ? 110 : 0);
+  const level = 350 + variant * 22 + Math.sin(t * 1.4) * 30 + (scene.id === 'S008' ? 110 : 0);
   ctx.fillStyle = C.water; ctx.fillRect(0, level, W, H - level);
   for (let i = 0; i < 9; i++) {
     const y = level + 18 + i * 32 + Math.sin(t * 1.4 + i) * 5;
@@ -211,14 +211,14 @@ function water(ctx, t, scene) {
     const x = 140 + (i * 97) % 1000, y = H - ((t * 45 + i * 61) % 360);
     circle(ctx, x, y, 4 + i % 4, 'rgba(127,208,214,0.45)', null);
   }
-  stickman(ctx, 560, 610, 1.1, t, scene.id === 'S008' ? 'climb' : 'stand');
+  stickman(ctx, variant === 1 ? 760 : 560, 610, 1.1, t, scene.id === 'S008' ? 'climb' : variant === 1 ? 'reach' : 'stand');
 }
-function door(ctx, t) {
+function door(ctx, t, variant = 0) {
   rounded(ctx, 390, 80, 500, 560, 26, '#29454a', C.ink, 9);
   rounded(ctx, 430, 120, 420, 520, 16, '#1a3036', '#071519', 7);
   circle(ctx, 790, 390, 16, C.gold, C.ink, 4);
   rounded(ctx, 520, 210, 240, 80, 12, C.coral, C.ink, 4); text(ctx, 'KİLİTLİ', 640, 250, 34, C.white, 900, 'center');
-  stickman(ctx, 300, 600, 1.15, t, 'reach');
+  stickman(ctx, variant === 1 ? 350 : 300, 600, variant === 1 ? 1.3 : 1.15, t, 'reach');
   for (let i = 0; i < 3; i++) {
     ctx.globalAlpha = 0.5 - i * 0.12; line(ctx, [[840 + i * 24, 300], [880 + i * 24, 300]], C.gold, 5); ctx.globalAlpha = 1;
   }
@@ -246,7 +246,7 @@ function ladder(ctx, t) {
   stickman(ctx, 650, 570 - climb, 0.95, t, 'climb');
   ctx.fillStyle = 'rgba(36,109,120,0.55)'; ctx.fillRect(0, 650, W, 70);
 }
-function phone(ctx, t) {
+function phone(ctx, t, variant = 0) {
   rounded(ctx, 130, 90, 1020, 540, 38, '#173138', C.ink, 8);
   const beam = ctx.createLinearGradient(760, 260, 1120, 520); beam.addColorStop(0, 'rgba(245,197,107,0.32)'); beam.addColorStop(1, 'rgba(245,197,107,0)');
   ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(770, 300); ctx.lineTo(1130, 170); ctx.lineTo(1130, 610); ctx.closePath(); ctx.fill();
@@ -255,7 +255,7 @@ function phone(ctx, t) {
   text(ctx, '23:47', 865, 275, 38, C.white, 700, 'center');
   text(ctx, 'ŞEBEKE YOK', 865, 350, 24, C.coral, 900, 'center');
   for (let i = 0; i < 4; i++) circle(ctx, 840 + i * 17, 405, 4, C.muted, null);
-  stickman(ctx, 610, 610, 1.05, t, 'reach');
+  stickman(ctx, variant === 1 ? 500 : 610, 610, variant === 1 ? 1.2 : 1.05, t, variant === 1 ? 'stand' : 'reach');
 }
 function rescue(ctx, t) {
   const glow = ctx.createRadialGradient(850, 280, 20, 850, 280, 420); glow.addColorStop(0, 'rgba(245,197,107,0.55)'); glow.addColorStop(1, 'rgba(245,197,107,0)');
@@ -269,27 +269,35 @@ function rescue(ctx, t) {
 }
 function drawScene(ctx, scene, local, absolute) {
   background(ctx, absolute);
-  const p = Math.max(0, Math.min(1, local / scene.duration));
+  const beat = Math.floor(local / 3), beatLocal = local - beat * 3;
+  const p = Math.max(0, Math.min(1, beatLocal / 3)), variant = beat % 3;
+  const views = [
+    {zoom: 1.02 + p * 0.025, dx: 0, dy: 0},
+    {zoom: 1.16 + p * 0.035, dx: -70 + p * 20, dy: 18},
+    {zoom: 1.10 + p * 0.025, dx: 95 - p * 25, dy: -28},
+  ];
+  const view = views[variant];
   ctx.save();
-  const zoom = 1.015 + p * 0.035, dx = Math.sin(p * Math.PI) * 8;
-  ctx.translate(W / 2 + dx, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
-  if (scene.type === 'water') water(ctx, local, scene);
-  else if (scene.type === 'door') door(ctx, local);
+  ctx.translate(W / 2 + view.dx, H / 2 + view.dy); ctx.scale(view.zoom, view.zoom); ctx.translate(-W / 2, -H / 2);
+  if (scene.type === 'water') water(ctx, local, scene, variant);
+  else if (scene.type === 'door') door(ctx, local, variant);
   else if (scene.type === 'oxygen') oxygen(ctx, local);
   else if (scene.type === 'ladder') ladder(ctx, local);
-  else if (scene.type === 'phone') phone(ctx, local);
+  else if (scene.type === 'phone') phone(ctx, local, variant);
   else if (scene.type === 'rescue') rescue(ctx, local);
-  else train(ctx, local, scene);
+  else train(ctx, local, scene, variant);
   ctx.restore();
   const edge = Math.min(local, scene.duration - local);
   if (edge < 0.28) { ctx.fillStyle = `rgba(4,10,12,${1 - edge / 0.28})`; ctx.fillRect(0, 0, W, H); }
+  if (beatLocal < 0.16) { ctx.fillStyle = `rgba(3,9,11,${1 - beatLocal / 0.16})`; ctx.fillRect(0, 0, W, H); }
 }
 function drawOverlay(ctx, scene, local, absolute, total) {
   const gradient = ctx.createLinearGradient(0, 0, 0, 170); gradient.addColorStop(0, 'rgba(4,10,12,0.82)'); gradient.addColorStop(1, 'rgba(4,10,12,0)');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, W, 170);
+  const beat = Math.floor(local / 3);
   text(ctx, scene.id, 54, 48, 20, C.teal, 900);
   wrapText(ctx, scene.title || `Sahne ${scene.id}`, 54, 92, 900, 34, 42, C.white, 900);
-  text(ctx, '60 METRE DERİNDE', 1225, 48, 19, C.gold, 900, 'right');
+  text(ctx, `60 METRE DERİNDE · ${String(beat + 1).padStart(2, '0')}`, 1225, 48, 19, C.gold, 900, 'right');
   const totalWords = scene.chunks.reduce((sum, item) => sum + item.split(/\s+/).length, 0);
   let cursor = 0, caption = scene.chunks[0] || '';
   for (const item of scene.chunks) {
@@ -354,7 +362,7 @@ async function main() {
   const scenes = prepareScenes(workspace);
   const narration = mergeNarration(workspace, scenes);
   const out = path.join(workspace, 'film-project/output'); fs.mkdirSync(out, {recursive: true});
-  const previewSeconds = secondsArg ?? 12;
+  const previewSeconds = secondsArg ?? 18;
   const duration = mode === 'full' ? narration.total : Math.min(previewSeconds, narration.total);
   writeProject(workspace, scenes, narration.total);
   const output = path.join(out, mode === 'full' ? 'film.mp4' : 'preview.mp4');
