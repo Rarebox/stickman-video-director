@@ -137,8 +137,15 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/tts/voices' && req.method === 'GET') {
-    try { return json(res, 200, { voices: await listVoices() }); }
-    catch (err) { return json(res, 200, { voices: [] , error: err.message }); }
+    try {
+      const voices = await listVoices({
+        language: url.searchParams.get('language') || undefined,
+        model: url.searchParams.get('model') || undefined,
+        gender: url.searchParams.get('gender') || undefined,
+        search: url.searchParams.get('search') || undefined,
+      });
+      return json(res, 200, { voices });
+    } catch (err) { return json(res, 200, { voices: [], error: err.message }); }
   }
 
   if (url.pathname === '/api/tts/preview' && req.method === 'POST') {

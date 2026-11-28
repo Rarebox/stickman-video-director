@@ -132,27 +132,70 @@ export async function speakScene(text, { voice, model, language } = {}) {
   throw last || new Error('Speechify üretimi başarısız.');
 }
 
-let voiceCache = null;
-export async function listVoices() {
-  if (voiceCache) return voiceCache;
-  const key = keys()[0];
-  if (!key) return FALLBACK_VOICES;
-  try {
-    const res = await fetch(`${BASE()}/v1/voices`, {
-      headers: { Authorization: `Bearer ${key.key}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const list = (data?.voices || data?.data || []).map((v) => ({
-      id: v.id || v.voice_id,
-      label: v.name || v.label || v.id || v.voice_id,
-      locale: v.locale || v.language || '',
-      gender: v.gender || '',
-    })).filter((v) => v.id);
-    voiceCache = list.length ? list : FALLBACK_VOICES;
-  } catch {
-    voiceCache = FALLBACK_VOICES;
+const voiceCache = new Map();
+
+function normalizeVoice(v) {
+  const id = String(v?.id || v?.voice_id || '').trim();
+  if (!id) return null;
+  const locale = String(v?.locale || v?.language || '').trim();
+  const gender = String(v?.gender || '').replace('not_specified', 'neutral');
+  const label = String(v?.display_name || v?.displayName || v?.name || id).trim();
+  const rank = Number(v?.staff_pick_rank || v?.staffPickRank) || 99;
+  return { id, label, locale, gender, rank, hint: [locale, gender, rank < 99 ? 'staff' : ''].filter(Boolean).join(' · ') };
+}
+
+function fallbackVoices(language) {
+  const lang = String(language || '').toLowerCase().slice(0, 2);
+  const list = lang ? FALLBACK_VOICES.filter((v) => String(v.locale).toLowerCase().startsWith(lang)) : [];
+  return list.length ? list : FALLBACK_VOICES;
+}
+
+/** Creator Studio style: language-filtered, paginated Speechify voice list. */
+export async function listVoices({ language, model, gender, search } = {}) {
+  const lang = String(language || '').trim();
+  const modelId = String(model || process.env.SPEECHIFY_TTS_MODEL || 'simba-3.5');
+  const cacheKey = JSON.stringify({ lang, modelId, gender: gender || '', search: search || '' });
+  if (voiceCache.has(cacheKey)) return voiceCache.get(cacheKey);
+
+  const available = keys().filter((e) => e.coolUntil <= Date.now());
+  if (!available.length) return fallbackVoices(lang);
+
+  const q = new URLSearchParams({ type: 'shared', limit: '100', model: modelId });
+  if (lang && lang !== 'any') q.set('locale', lang.replace(/_.*/, '').slice(0, 2));
+  if (gender && gender !== 'any') q.set('gender', gender === 'neutral' ? 'not_specified' : gender);
+
+  let result = [];
+  for (const entry of available) {
+    try {
+      const all = [];
+      let cursor = null;
+      for (let page = 0; page < 8; page += 1) {
+        const path = `/v1/voices?${q.toString()}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+        const res = await fetch(`${BASE()}${path}`, {
+          headers: { Authorization: `Bearer ${entry.key}`, Accept: 'application/json' },
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = Array.isArray(data?.voices) ? data.voices
+          : Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+        all.push(...items);
+        cursor = data?.next_cursor || data?.nextCursor || null;
+        if (!data?.has_more && !cursor) break;
+      }
+      result = all.map(normalizeVoice).filter(Boolean);
+      if (search) {
+        const s = String(search).toLowerCase();
+        result = result.filter((v) => `${v.label} ${v.id} ${v.hint}`.toLowerCase().includes(s));
+      }
+      break;
+    } catch (err) {
+      if (err.status === 401 || err.status === 402 || err.status === 429) entry.coolUntil = Date.now() + COOL_MS;
+      console.warn(`[director] Speechify voice list: ${err.message}`);
+    }
   }
-  return voiceCache;
+  result.sort((a, b) => (a.rank || 99) - (b.rank || 99) || a.label.localeCompare(b.label, 'tr'));
+  if (!result.length) result = fallbackVoices(lang);
+  voiceCache.set(cacheKey, result);
+  return result;
 }

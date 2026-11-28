@@ -43,7 +43,7 @@ cd skills/directing-stickman-videos && npm ci && node scripts/autopilot.mjs doct
 | GET | `/api/config` | Stiller, modeller, kalite seçenekleri, doctor durumu |
 | POST | `/api/compose` | Fikirden konu + senaryo + storyboard taslağı üret |
 | GET | `/api/compose/:id` | Taslak durumu ve üretilen metinler |
-| GET | `/api/tts/voices` | Speechify ses listesi |
+| GET | `/api/tts/voices?language=tr&model=simba-3.5` | Speechify ses listesi (Creator Studio gibi dil filtreli, sayfalı) |
 | POST | `/api/automate` | Tek fikirle tüm zinciri başlat (senaryo + ses + film) |
 | GET | `/api/automate/:id` | Otomasyon ilerlemesi ve iş kimliği |
 | GET | `/api/jobs` | İş listesi |

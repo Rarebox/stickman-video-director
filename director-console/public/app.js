@@ -107,12 +107,21 @@ function populate() {
 
 function voiceLocale(locale) { return String(locale || '').toLowerCase().slice(0, 2); }
 
+async function loadVoices() {
+  const lang = state.getLanguage();
+  const model = $('#f-ttsModel').value || 'simba-3.5';
+  try {
+    const res = await api(`/api/tts/voices?language=${encodeURIComponent(lang)}&model=${encodeURIComponent(model)}`);
+    state.voices = res.voices || [];
+  } catch { state.voices = []; }
+  renderVoices();
+}
+
 function renderVoices() {
   const select = $('#f-voiceSelect');
   if (!select) return;
   const lang = String(state.getLanguage() || 'tr').toLowerCase().slice(0, 2);
-  const showAll = !!$('#f-showAllVoices')?.checked;
-  const matching = showAll ? state.voices : state.voices.filter((v) => voiceLocale(v.locale) === lang);
+  const matching = state.voices.filter((v) => !v.locale || voiceLocale(v.locale) === lang);
   const pool = matching.length ? matching : state.voices;
   const current = select.value;
   const preferred = state.config?.speechify?.defaultVoice || 'yusuf';
@@ -123,9 +132,7 @@ function renderVoices() {
   ).join('');
   if (chosen) select.value = chosen;
   const hint = $('#voiceHint');
-  if (hint) hint.textContent = showAll
-    ? `Tüm dillerden ${pool.length} ses listeleniyor.`
-    : `${lang.toUpperCase()} için ${pool.length} ses. Farklı dil için dil alanını değiştirin veya tüm sesleri gösterin.`;
+  if (hint) hint.textContent = `${lang.toUpperCase()} için ${pool.length} ses — konuşma dilini değiştirince liste yenilenir.`;
 }
 
 async function previewVoice() {
@@ -170,11 +177,11 @@ function setupForm() {
   state.syncSelects = () => {
     $('#f-language').dispatchEvent(new Event('change'));
     $('#f-genre').dispatchEvent(new Event('change'));
-    renderVoices();
+    loadVoices();
   };
-  $('#f-language').addEventListener('change', renderVoices);
-  $('#f-languageCustom').addEventListener('input', renderVoices);
-  $('#f-showAllVoices').addEventListener('change', renderVoices);
+  $('#f-language').addEventListener('change', loadVoices);
+  $('#f-languageCustom').addEventListener('input', loadVoices);
+  $('#f-ttsModel').addEventListener('change', loadVoices);
   $('#voicePreviewBtn').addEventListener('click', previewVoice);
 
   $('#qualityGroup').addEventListener('click', (e) => {
@@ -653,9 +660,9 @@ async function refresh() {
 (async function init() {
   try {
     state.config = await api('/api/config');
-    try { state.voices = (await api('/api/tts/voices')).voices || []; } catch {}
     populate();
     setupForm();
+    await loadVoices();
     await refresh();
     state.pollTimer = setInterval(refresh, 3000);
   } catch (err) {
