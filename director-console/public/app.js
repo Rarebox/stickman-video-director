@@ -161,6 +161,7 @@ async function previewVoice() {
 }
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+const qualityLabel = (quality) => ({ final: 'Final', fast: 'Hızlı', draft: 'Taslak' }[quality] || quality);
 
 function bindCustomSelect(selectSel, inputSel, fallback) {
   const sel = $(selectSel);
@@ -419,7 +420,7 @@ function renderJobs() {
     <div class="job-card${j.id === state.selectedId ? ' selected' : ''}" data-job="${j.id}">
       <div>
         <h3>${escapeHtml(j.title)}</h3>
-        <div class="meta">${escapeHtml(j.style)} · ${j.quality === 'final' ? 'Final' : 'Taslak'} · ${j.model.split('/').pop()}</div>
+        <div class="meta">${escapeHtml(j.style)} · ${qualityLabel(j.quality)} · ${j.model.split('/').pop()}</div>
       </div>
       <div class="right">${badge(j.status)}<div class="time">${STAGE_LABEL[j.stage] || j.stage}</div></div>
       <div class="time">${fmtTime(Date.now() - new Date(j.createdAt).getTime())}</div>
@@ -490,7 +491,7 @@ function updateDetail(job) {
   chips.innerHTML = [
     badge(job.status),
     `<span class="badge">${escapeHtml(job.style)}</span>`,
-    `<span class="badge">${job.quality === 'final' ? 'Final' : 'Taslak'}</span>`,
+    `<span class="badge">${qualityLabel(job.quality)}</span>`,
     `<span class="badge">${job.ratio}</span>`,
     `<span class="badge">${job.mode === 'code' ? 'Code Engine' : 'Model Engine'}</span>`,
     `<span class="badge">${escapeHtml(job.model.split('/').pop())}</span>`,

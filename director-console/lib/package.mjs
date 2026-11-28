@@ -53,7 +53,14 @@ export function buildPrompt(job, workspace = '') {
 - Altyazılar okunaklı, metinle senkron ve dil "${job.language}" olsun.
 - Tam filmden en az 3 farklı zaman noktasında kare çıkarıp görsel olarak doğrula; REVIEW.md içinde gerçekten kontrol ettiğin şeyleri yaz.
 - Teknik check (ffmpeg/probe) geçmek kalite kabulü değildir; iddia etmediğin şeyi onaylama.`
-    : `DRAFT QUALITY: hızlı ama tutarlı bir teknik üretim hedefle; ${quality.resolution}, yaklaşık ${quality.previewSeconds}s önizleme. Yine de gerçek kareleri izle ve REVIEW.md yaz.`;
+    : job.quality === 'fast'
+      ? `FAST PRODUCTION QUALITY:
+- ${quality.resolution}, yaklaşık ${quality.previewSeconds}s gerçek önizleme hedefle.
+- En fazla 18 animasyon sahnesi kullan; uzun sahneleri anlamlı kamera/hareket değişimleriyle böl.
+- Tüm final asset'leri önizlemeden önce kusursuzlaştırma. İlk gerçek preview'i erken üret, ardından en fazla bir görsel iyileştirme turu yap.
+- Yalnızca render'ı engelleyen teknik hataları düzelt; kozmetik çalışmaları önizleme sonrasına bırak.
+- Karakter kimliği, ses, altyazı ve temel hareket tutarlılığını koru; gerçek kareleri izle ve kısa REVIEW.md yaz.`
+      : `DRAFT QUALITY: hızlı ama tutarlı bir teknik üretim hedefle; ${quality.resolution}, yaklaşık ${quality.previewSeconds}s önizleme. Yine de gerçek kareleri izle ve REVIEW.md yaz.`;
 
   const voiceText = job.voiceFiles?.length
     ? `Use the supplied Speechify narration in input/voice/ (${job.voiceFiles.join(', ')}); preserve its original rate and order. Do NOT revoice with Kokoro, Brian or any other narrator. input/voice/timeline.json varsa buna göre hizala.`
@@ -72,6 +79,11 @@ When input/voice/timeline.json exists, it defines the real narration runtime: bu
 Ratio: ${job.ratio || '16:9'}. Video language: ${job.language}. Genre: ${job.genre || 'story'}.
 
 ${workspace ? `PROJECT ROOT (absolute): ${workspace} — write every generated file under this path using absolute paths in Write tool calls; never write into the repository root.` : ''}
+Technical execution rules:
+- Mutlak dosya yolları kullan. Skill kökü ${workspace ? `${workspace}/skill` : 'skill/'}; "cd ../skill" gibi göreli zincirler kurma.
+- B4 typography "times" değerleri video içindeki gerçek saniyedir; sahne içi göreli saniye değil.
+- project.json içindeki ses/görsel yollarının dosyaları gerçekten işaret ettiğini kontrol et; preview öncesi validate komutunu çalıştır.
+- Teknik araç hatalarını kullanıcıya sormadan düzelt. İlk gerçek preview'den önce tüm final görselleri yeniden üretme veya kozmetik iyileştirme yapma.
 Workflow:
 1. Build the project under film-project/ using the installed autopilot/style workflow (node scripts/autopilot.mjs ... inside skill/ when available). Preserve the repo pipeline; do not rewrite it.
 2. Produce a preview first when the style workflow supports it; write film-project/output/preview.mp4.
@@ -90,7 +102,7 @@ Bu paket stickman-video-director reponsunun gerçek üretim akışını kullanı
 
 - Mod: ${job.mode === 'model' ? 'A · Model Engine' : 'B · Code Engine'}
 - Stil: ${style.label} (${job.style})
-- Kalite: ${job.quality === 'final' ? 'Final' : 'Taslak'}
+- Kalite: ${QUALITY[job.quality]?.label || job.quality}
 - Tür: ${job.genre || 'story'}
 - Dil: ${job.language}
 - Oran: ${job.ratio || '16:9'}

@@ -115,6 +115,21 @@ test('render is resumable, produces captioned A/V and requires exact preview app
   f.project.shots[0].layers[0].text = 'CHANGED'; save(f.file, f.project);
   r = command(['render', f.file]); assert.notEqual(r.status, 0); assert.match(r.stderr, /invalidated/);
 });
+test('render clears stale locks but refuses a live renderer lock', async t => {
+  const stale = fixture(t), out = path.join(stale.dir, 'output');
+  fs.mkdirSync(out, {recursive: true});
+  const lock = path.join(out, 'render.lock');
+  fs.writeFileSync(lock, JSON.stringify({pid: process.pid, starttime: 'stale-pid-reuse'}));
+  const rendered = await render(loadProject(stale.file));
+  assert.equal(rendered.frames, Math.ceil(0.85 * 12));
+
+  const live = fixture(t), liveOut = path.join(live.dir, 'output');
+  fs.mkdirSync(liveOut, {recursive: true});
+  const liveLock = path.join(liveOut, 'render.lock');
+  fs.writeFileSync(liveLock, JSON.stringify({pid: process.pid}));
+  await assert.rejects(render(loadProject(live.file)), /Another renderer is running/);
+  fs.unlinkSync(liveLock);
+});
 test('caption overflow fails rather than silently clipping', async t => {
   const f = fixture(t); f.project.captions[0].text = 'A very long caption phrase. '.repeat(8); save(f.file, f.project);
   const r = command(['validate', f.file]); assert.notEqual(r.status, 0); assert.match(r.stderr, /one line/);

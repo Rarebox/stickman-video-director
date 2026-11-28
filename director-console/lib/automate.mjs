@@ -49,7 +49,10 @@ async function autoApprovePreview(jobId, state) {
       startOrContinue(jobId, APPROVAL_TEXT, { continueSession: true });
       return;
     }
-    if (['done', 'error', 'stopped', 'interrupted'].includes(job.status)) return;
+    if (['done', 'error', 'stopped', 'interrupted'].includes(job.status)) {
+      if (job.recoveryPending) continue;
+      return;
+    }
   }
   note(state, 'Önizleme 90 dakika içinde gelmedi; otomatik onay atlandı');
 }

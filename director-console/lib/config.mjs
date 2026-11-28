@@ -75,6 +75,12 @@ export const QUALITY = {
     resolution: '1280x720',
     previewSeconds: 20,
   },
+  fast: {
+    label: 'Hızlı',
+    note: 'Düşük süre: 720p, en fazla 18 sahne, erken önizleme ve sınırlı onarım.',
+    resolution: '1280x720',
+    previewSeconds: 10,
+  },
   final: {
     label: 'Final',
     note: 'Referanslar ve kalite kapılarıyla tam üretim; kare kare kontrol + onarım.',

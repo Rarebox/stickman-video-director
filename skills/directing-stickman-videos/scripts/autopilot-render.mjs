@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createCanvas, loadImage, GlobalFonts} from '@napi-rs/canvas';
 import {ROOT, FFMPEG, FFPROBE, sha, hashFile, save, probe, run, mediaPath, fontPaths, outputDir, designPlane, loadProject} from './autopilot-core.mjs';
@@ -324,16 +324,44 @@ function makeSfx(p, file, duration) {
 function stamp(seconds, vtt = false) {
   const ms = Math.round(seconds * 1000); return `${String(Math.floor(ms / 3600000)).padStart(2, '0')}:${String(Math.floor(ms / 60000) % 60).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}${vtt ? '.' : ','}${String(ms % 1000).padStart(3, '0')}`;
 }
+function processStat(pid) {
+  try {
+    const raw = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+    const fields = raw.slice(raw.lastIndexOf(')') + 2).split(' ');
+    return {state: fields[0], starttime: fields[19]};
+  } catch { /* macOS and other platforms without /proc */ }
+  try {
+    const r = spawnSync('ps', ['-p', String(pid), '-o', 'lstart='], {encoding: 'utf8'});
+    if (r.status === 0 && r.stdout.trim()) return {state: '', starttime: r.stdout.trim()};
+  } catch { /* ps is optional */ }
+  return null;
+}
+function renderLockOwnerAlive(prior) {
+  if (!Number.isInteger(prior?.pid) || prior.pid <= 0) return false;
+  try { process.kill(prior.pid, 0); }
+  catch (e) { if (e.code === 'ESRCH') return false; throw e; }
+  const stat = processStat(prior.pid);
+  if (!stat) return true;
+  if (['Z', 'X'].includes(stat.state)) return false;
+  return !prior.starttime || prior.starttime === stat.starttime;
+}
 export async function render(p, {full = false, seconds = 20, replace = false} = {}) {
   // A preview never loads media or paints frames belonging only to the unfinished tail.
   if (!full) p = loadProject(p.file, {seconds});
   const out = outputDir(p), lock = path.join(out, 'render.lock');
   if (fs.existsSync(lock)) {
-    const prior = JSON.parse(fs.readFileSync(lock, 'utf8'));
-    try { process.kill(prior.pid, 0); throw new Error('Another renderer is running'); }
-    catch (e) { if (e.code !== 'ESRCH') throw e; fs.unlinkSync(lock); }
+    let prior = null;
+    try { prior = JSON.parse(fs.readFileSync(lock, 'utf8')); }
+    catch { fs.unlinkSync(lock); }
+    if (prior) {
+      if (renderLockOwnerAlive(prior)) throw new Error('Another renderer is running');
+      fs.unlinkSync(lock);
+    }
   }
-  const fd = fs.openSync(lock, 'wx'); fs.writeFileSync(fd, JSON.stringify({pid: process.pid})); fs.closeSync(fd);
+  const starttime = processStat(process.pid)?.starttime;
+  const fd = fs.openSync(lock, 'wx');
+  fs.writeFileSync(fd, JSON.stringify({pid: process.pid, ...(starttime ? {starttime} : {})}));
+  fs.closeSync(fd);
   const kind = full ? 'film' : 'preview', target = path.join(out, `${kind}.mp4`), reportPath = path.join(out, `${kind}-report.json`);
   const duration = Math.min(p.duration, full ? p.duration : seconds), count = Math.ceil(duration * p.fps - 1e-6);
   const done = value => save(path.join(out, 'checkpoint.json'), {stage: value, kind, fingerprint: p.fingerprint, pid: process.pid, updated_at: new Date().toISOString()});

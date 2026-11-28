@@ -9,6 +9,9 @@ import { saveContent } from './content.mjs';
 
 const processes = new Map();
 const ANSI = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
+const DEFAULT_BUILDING_TIMEOUT_MS = 15 * 60 * 1000;
+const PREVIEW_RECOVERY_TEXT = `Proje kurulumu süre sınırına ulaştı. Kozmetik düzeltmeleri ve yeni görsel üretimini durdur. Mevcut project.json, art/out ve input/voice dosyalarını kullanarak hemen gerçek film-project/output/preview.mp4 önizlemesini render et. Yalnızca render'ı engelleyen teknik hataları düzelt ve kullanıcıya sorma.`;
+const TECHNICAL_RECOVERY_TEXT = `Mevcut oturuma kaldığın yerden devam et. Son teknik hatayı kullanıcıya sormadan düzelt; yeni sahne veya kozmetik çalışma başlatma. Önce gerçek preview.mp4 çıktısını üretmeyi hedefle.`;
 
 function logFile(id) {
   return path.join(jobWorkspace(id), 'log.txt');
@@ -29,18 +32,28 @@ export function isRunning(id) {
 }
 
 function watch(id, child) {
-  const timer = setInterval(() => {
+  const entry = { child, timer: null, autoSteer: false };
+  entry.timer = setInterval(() => {
     const job = readState(id);
-    if (!job) { clearInterval(timer); return; }
+    if (!job) { clearInterval(entry.timer); return; }
     const detected = detectStage(job);
     if (detected.stage !== job.stage || detected.progress !== job.progress || detected.status !== job.status) {
       Object.assign(job, detected);
       saveState(job);
     }
-    if (child.exitCode !== null) clearInterval(timer);
+    const timeoutMs = Number(process.env.DIRECTOR_BUILDING_TIMEOUT_MS || DEFAULT_BUILDING_TIMEOUT_MS);
+    const runStartedAt = new Date(job.runStartedAt || job.startedAt || job.createdAt).getTime();
+    if (!entry.autoSteer && job.stage === 'building' && (job.autoSteerCount || 0) < 1
+      && timeoutMs > 0 && Date.now() - runStartedAt > timeoutMs) {
+      entry.autoSteer = true;
+      appendLog(id, `\n[console] Proje kurulumu ${Math.round(timeoutMs / 60000)} dakikayı aştı; önizleme odaklı kurtarma başlatılıyor.\n`);
+      stopJob(id, { autoSteer: true });
+      return;
+    }
+    if (child.exitCode !== null) clearInterval(entry.timer);
   }, 2500);
-  timer.unref?.();
-  processes.set(id, { child, timer });
+  entry.timer.unref?.();
+  processes.set(id, entry);
 }
 
 function finish(id, code) {
@@ -78,6 +91,21 @@ function finish(id, code) {
   saveState(job);
   const entry = processes.get(id);
   if (entry) { clearInterval(entry.timer); processes.delete(id); }
+  if (entry?.autoSteer) {
+    job.autoSteerCount = (job.autoSteerCount || 0) + 1;
+    saveState(job);
+    appendLog(id, '\n[console] Mevcut çalışma korundu; önizleme odaklı talimatla otomatik devam ediliyor.\n');
+    startOrContinue(id, PREVIEW_RECOVERY_TEXT, { continueSession: true });
+    return;
+  }
+  if (job.status === 'error' && (job.autoRetryCount || 0) < 1) {
+    job.autoRetryCount = (job.autoRetryCount || 0) + 1;
+    job.recoveryPending = true;
+    saveState(job);
+    appendLog(id, '\n[console] Teknik çıkış hatası algılandı; bir kez otomatik kurtarma denenecek.\n');
+    startOrContinue(id, TECHNICAL_RECOVERY_TEXT, { continueSession: true });
+    return;
+  }
   if (shouldAutoPublish) {
     appendLog(id, '\n[console] Final video hazır — Publishing Kit otomatik başlatılıyor.\n');
     startOrContinue(id, PUBLISHING_TEXT, { continueSession: true });
@@ -121,6 +149,7 @@ export function startOrContinue(id, instruction, { continueSession = false } = {
   } catch (err) {
     job.status = 'error';
     job.error = `OpenCode başlatılamadı: ${err.message}`;
+    job.recoveryPending = false;
     saveState(job);
     appendLog(id, `\n[console] ${job.error}\n`);
     return { ok: false, error: job.error };
@@ -138,6 +167,8 @@ export function startOrContinue(id, instruction, { continueSession = false } = {
   job.error = null;
   job.pid = child.pid;
   job.startedAt = job.startedAt || new Date().toISOString();
+  job.runStartedAt = new Date().toISOString();
+  job.recoveryPending = false;
   job.finishedAt = null;
   job.lastInstruction = instruction ? String(instruction).slice(0, 2000) : job.lastInstruction;
   saveState(job);
@@ -145,17 +176,21 @@ export function startOrContinue(id, instruction, { continueSession = false } = {
   return { ok: true, pid: child.pid };
 }
 
-export function stopJob(id) {
+export function stopJob(id, { autoSteer = false } = {}) {
   const entry = processes.get(id);
   if (!entry || entry.child.exitCode !== null) return { ok: false, error: 'Çalışan süreç yok' };
+  if (autoSteer) entry.autoSteer = true;
   const pid = entry.child.pid;
   try { process.kill(-pid, 'SIGTERM'); }
   catch { try { entry.child.kill('SIGTERM'); } catch {} }
-  appendLog(id, '\n[console] Kullanıcı üretimi durdurdu.\n');
+  appendLog(id, autoSteer
+    ? '\n[console] Süre sınırına ulaşıldığı için üretim önizleme odaklı kurtarmaya yönlendiriliyor.\n'
+    : '\n[console] Kullanıcı üretimi durdurdu.\n');
   const job = readState(id);
   if (job) {
     job.status = 'stopped';
     job.pid = null;
+    if (autoSteer) job.recoveryPending = true;
     job.finishedAt = new Date().toISOString();
     saveState(job);
   }

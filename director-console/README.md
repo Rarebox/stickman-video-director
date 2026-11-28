@@ -25,7 +25,7 @@ cd skills/directing-stickman-videos && npm ci && node scripts/autopilot.mjs doct
 ## Akış
 
 1. Tarayıcıdan tek cümlelik fikir girilir. **Konu & senaryo üret** sadece metin taslağı üretir; **Tümünü üret** ise tek tıkla konu → senaryo → storyboard → Speechify sesleri → timeline → Director işi → önizleme → tam render → Publishing Kit zincirini başlatır. "Önizlemeyi otomatik onayla" kutusu açıksa (varsayılan) ara onay adımı da otomatik geçilir; kapalıysa önizleme sonrası tek tıkla onay gerekir. (Askumo/HypeStudio'ya gerek yok; istersen metni elle de yazabilir/yapıştırabilirsin.)
-2. Başlık, stil, model, kalite (Taslak/Final), mod (Code/Model), dil, oran seçilir. Süre 30 sn – 30 dk arası slider + hazır değerlerle ayarlanır. Dil ve tür dropdown'dan seçilir; "Diğer (özel)…" ile serbest giriş de mümkün.
+2. Başlık, stil, model, kalite (Taslak/Hızlı/Final), mod (Code/Model), dil, oran seçilir. Hızlı mod 720p, en fazla 18 sahne ve sınırlı onarım hedefler. Süre 30 sn – 30 dk arası slider + hazır değerlerle ayarlanır. Dil ve tür dropdown'dan seçilir; "Diğer (özel)…" ile serbest giriş de mümkün.
 3. Senaryo + storyboard + isteğe bağlı Speechify ses dosyaları yüklenir.
 3. Konsol `director-console/jobs/<id>/` klasöründe paketi kurar:
    - `skill` → repo içindeki `skills/directing-stickman-videos` (sembolik bağlantı)
@@ -80,4 +80,5 @@ docker compose up -d --build
 - Model Engine seçilirse ajan önce sahne promptlarını teslim eder; ücretli üretim için arayüzde ayrı onay kutusu vardır.
 - Speechify sesleri varsa Kokoro'ya geçiş yönergesi pakete yazılmaz; ajan mevcut sesleri kullanır.
 - Sunucu yeniden başlarsa yarım kalmış işler `interrupted` olarak işaretlenir; `--continue` ile kaldığı yerden devam edilebilir.
+- Proje kurulumu varsayılan 15 dakikayı geçerse konsol mevcut dosyalarla önizleme odaklı kurtarma başlatır. `DIRECTOR_BUILDING_TIMEOUT_MS` ile değiştirilebilir; `0` devre dışı bırakır.
 - `jobs/` klasörü çalışma verisidir; repoya eklenmez.
