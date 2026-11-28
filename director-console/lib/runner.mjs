@@ -10,7 +10,7 @@ import { saveContent } from './content.mjs';
 const processes = new Map();
 const ANSI = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
 const DEFAULT_BUILDING_TIMEOUT_MS = 15 * 60 * 1000;
-const PREVIEW_RECOVERY_TEXT = `Üretim/önizleme hazırlığı süre sınırına ulaştı. Kozmetik düzeltmeleri ve yeni görsel üretimini durdur. Mevcut project.json, art/out ve input/voice dosyalarını kullan. storyboard_coverage ve validate geçiyorsa mevcut preview.mp4 dosyasını koruyup oturumu bitir; geçmiyorsa veya değişiklikler preview'ı etkiliyorsa preview.mp4 dosyasını --replace ile hemen yeniden üret. Yalnızca render'ı engelleyen teknik hataları düzelt ve kullanıcıya sorma.`;
+const PREVIEW_RECOVERY_TEXT = `Üretim/önizleme hazırlığı süre sınırına ulaştı. Kozmetik düzeltmeleri ve yeni görsel üretimini durdur. Sadece 10 saniyelik önizleme kapsamını çalıştır: node scripts/autopilot.mjs validate PROJECT.json --seconds 10 ve ardından node scripts/autopilot.mjs preview PROJECT.json --seconds 10 --replace. Tam proje validate komutunu ÇALIŞTIRMA; 10 saniye dışındaki sahneleri düzeltme. Yalnızca bu 10 saniyelik kapsamı engelleyen teknik hataları düzelt ve hemen preview.mp4 dosyasını üret. Kullanıcıya sorma.`;
 const TECHNICAL_RECOVERY_TEXT = `Mevcut oturuma kaldığın yerden devam et. Son teknik hatayı kullanıcıya sormadan düzelt; yeni sahne veya kozmetik çalışma başlatma. Önce gerçek preview.mp4 çıktısını üretmeyi hedefle.`;
 
 function logFile(id) {
