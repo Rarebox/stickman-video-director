@@ -211,7 +211,9 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/jobs' && req.method === 'GET') {
-    return json(res, 200, { jobs: listJobs().map((j) => ({ ...j, outputs: outputs(j.id) })) });
+    return json(res, 200, {
+      jobs: listJobs().map((j) => ({ ...j, outputs: outputs(j.id), running: isRunning(j.id) })),
+    });
   }
 
   if (url.pathname === '/api/jobs' && req.method === 'POST') {

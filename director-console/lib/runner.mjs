@@ -62,7 +62,7 @@ function finish(id, code) {
     job.progress = 45;
     job.error = null;
     appendLog(id, '\n[console] Önizleme hazır. Tam render için kullanıcı onayı bekleniyor.\n');
-  } else if (code === 0) {
+  } else if (code === 0 || code === 143 || job.status === 'stopped') {
     job.status = 'stopped';
     job.error = null;
   } else {
