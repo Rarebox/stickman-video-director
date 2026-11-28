@@ -42,6 +42,7 @@ export function buildPrompt(job, workspace = '') {
   const modeText = job.mode === 'model'
     ? 'MODE: A · Model Engine. Dış video üretimi ücretli olabilir: önce sahne promptlarını ve referans planını teslim et; kullanıcıdan açık bütçe/üretim onayı almadan Flow veya başka bir ücretli üretim başlatma. Onay gelirse onaylanan sahne aralığıyla üretime geç.'
     : 'MODE: B · Code Engine. Yerel kod + render ile üret. Görsel/video modeli kredisi harcama; görsel araç gerektiren stillerde yalnızca mevcut yetkili araçları kullan.';
+  const minimumB4Shots = style.id === 'survival-thriller' ? Math.ceil((job.duration || 60) / 3) : null;
 
   const qualityText = job.quality === 'final'
     ? `FINAL PRODUCTION QUALITY (draft değil):
@@ -56,7 +57,7 @@ export function buildPrompt(job, workspace = '') {
     : job.quality === 'fast'
       ? `FAST PRODUCTION QUALITY:
 - ${quality.resolution}, yaklaşık ${quality.previewSeconds}s gerçek önizleme hedefle.
-- En fazla 18 animasyon sahnesi kullan; uzun sahneleri anlamlı kamera/hareket değişimleriyle böl.
+- ${minimumB4Shots ? `B4'ün 3 saniyelik sahne sınırı nedeniyle bu ${job.duration || 60} saniyelik video için en az ${minimumB4Shots} sahne gerekir. Gereksiz ek bölme yapma; minimum sahne sayısını hedefle.` : 'Gereksiz sahne bölme yapma; süre ve hikâye akışı için gerekli minimum sahne sayısını kullan.'}
 - Tüm final asset'leri önizlemeden önce kusursuzlaştırma. İlk gerçek preview'i erken üret, ardından en fazla bir görsel iyileştirme turu yap.
 - Yalnızca render'ı engelleyen teknik hataları düzelt; kozmetik çalışmaları önizleme sonrasına bırak.
 - Karakter kimliği, ses, altyazı ve temel hareket tutarlılığını koru; gerçek kareleri izle ve kısa REVIEW.md yaz.`

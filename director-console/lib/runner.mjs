@@ -10,7 +10,7 @@ import { saveContent } from './content.mjs';
 const processes = new Map();
 const ANSI = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
 const DEFAULT_BUILDING_TIMEOUT_MS = 15 * 60 * 1000;
-const PREVIEW_RECOVERY_TEXT = `Proje kurulumu süre sınırına ulaştı. Kozmetik düzeltmeleri ve yeni görsel üretimini durdur. Mevcut project.json, art/out ve input/voice dosyalarını kullanarak hemen gerçek film-project/output/preview.mp4 önizlemesini render et. Yalnızca render'ı engelleyen teknik hataları düzelt ve kullanıcıya sorma.`;
+const PREVIEW_RECOVERY_TEXT = `Üretim/önizleme hazırlığı süre sınırına ulaştı. Kozmetik düzeltmeleri ve yeni görsel üretimini durdur. Mevcut project.json, art/out ve input/voice dosyalarını kullan. storyboard_coverage ve validate geçiyorsa mevcut preview.mp4 dosyasını koruyup oturumu bitir; geçmiyorsa veya değişiklikler preview'ı etkiliyorsa preview.mp4 dosyasını --replace ile hemen yeniden üret. Yalnızca render'ı engelleyen teknik hataları düzelt ve kullanıcıya sorma.`;
 const TECHNICAL_RECOVERY_TEXT = `Mevcut oturuma kaldığın yerden devam et. Son teknik hatayı kullanıcıya sormadan düzelt; yeni sahne veya kozmetik çalışma başlatma. Önce gerçek preview.mp4 çıktısını üretmeyi hedefle.`;
 
 function logFile(id) {
@@ -43,10 +43,10 @@ function watch(id, child) {
     }
     const timeoutMs = Number(process.env.DIRECTOR_BUILDING_TIMEOUT_MS || DEFAULT_BUILDING_TIMEOUT_MS);
     const runStartedAt = new Date(job.runStartedAt || job.startedAt || job.createdAt).getTime();
-    if (!entry.autoSteer && job.stage === 'building' && (job.autoSteerCount || 0) < 1
+    if (!entry.autoSteer && job.status === 'running' && ['building', 'preview'].includes(job.stage) && (job.autoSteerCount || 0) < 1
       && timeoutMs > 0 && Date.now() - runStartedAt > timeoutMs) {
       entry.autoSteer = true;
-      appendLog(id, `\n[console] Proje kurulumu ${Math.round(timeoutMs / 60000)} dakikayı aştı; önizleme odaklı kurtarma başlatılıyor.\n`);
+      appendLog(id, `\n[console] Üretim/önizleme hazırlığı ${Math.round(timeoutMs / 60000)} dakikayı aştı; önizleme odaklı kurtarma başlatılıyor.\n`);
       stopJob(id, { autoSteer: true });
       return;
     }
