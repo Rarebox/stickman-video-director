@@ -281,7 +281,7 @@ function setupForm() {
   $('#automateBtn').addEventListener('click', automateAll);
 
   $('#refreshBtn').addEventListener('click', refresh);
-  $('#detailPanel').addEventListener('click', handleDetailClick);
+  document.addEventListener('click', handleDetailClick);
 }
 
 async function composeScript() {
