@@ -32,7 +32,8 @@ cd skills/directing-stickman-videos && npm ci && node scripts/autopilot.mjs doct
    - `input/` (brief, script, storyboard, voice), `DIRECTOR_PROMPT.txt`, `DIRECTOR.md`, `MODEL.txt`
 4. `opencode run --auto --model <model> "$(cat DIRECTOR_PROMPT.txt)"` arka planda başlar; çıktı `log.txt`'e yazılır.
 5. Önizleme çıkınca iş "Onay bekliyor" durumuna geçer. Tarayıcıdan **Önizlemeyi onayla · tam render** denir; aynı oturum `--continue` ile devam eder.
-6. Tam film çıkınca video oynatıcıda izlenir, `REVIEW.md` ve tüm dosyalar indirilebilir; **Thumbnail & Publishing Kit** aynı oturuma ek talimat olarak gönderilir.
+6. Tam film çıkınca video oynatıcıda izlenir, `REVIEW.md` ve tüm dosyalar indirilebilir. Formdaki **"Publishing Kit'i otomatik üret"** seçiliyse final render'ın ardından aynı oturuma kit talimatı gönderilir; değilse **Thumbnail & Publishing Kit** düğmesiyle elle başlatılır.
+7. Kit çıktısı `publishing/` altında: `thumbnail.png` (1280×720), `youtube.json` (başlık, 5 başlık adayı, açıklama, etiketler, doğrulanmış bölümler, sabit yorum, kontrol listesi), `metadata.md` ve kopyalanabilir düz metin dosyaları. Konsol sağ panelde kapak görselini gösterir; başlık/açıklama/etiketler için kopyala düğmeleri ve dosya indirme bağlantıları sunar. YouTube'a otomatik yükleme yapılmaz; dosyalar yüklemeye hazır bırakılır.
 
 ## API
 

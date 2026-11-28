@@ -82,6 +82,8 @@ export function createJob(payload) {
     series: String(payload.series || ''),
     voiceTimeline: payload.voiceTimeline ? String(payload.voiceTimeline).slice(0, 2_000_000) : '',
     paidApproved: !!payload.paidApproved,
+    autoPublish: !!payload.autoPublish,
+    publishingStarted: false,
     voiceFiles: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

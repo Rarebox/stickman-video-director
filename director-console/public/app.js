@@ -12,6 +12,7 @@ const state = {
   pollTimer: null,
   duration: 120,
   voices: [],
+  publishCache: null,
   getLanguage: () => 'tr',
   getGenre: () => 'survival-sim',
   syncSelects: () => {},
@@ -176,6 +177,7 @@ function setupForm() {
     payload.genre = state.getGenre();
     payload.voiceFiles = state.voiceFiles;
     payload.paidApproved = !!fd.get('paidApproved');
+    payload.autoPublish = !!fd.get('autoPublish');
     try {
       const { job } = await api('/api/jobs', { method: 'POST', body: JSON.stringify(payload) });
       state.selectedId = job.id;
@@ -300,6 +302,7 @@ async function automateAll() {
         style: fd.get('style') || 'survival-thriller',
         mode: state.mode,
         quality: state.quality,
+        autoPublish: !!fd.get('autoPublish'),
         model: $('#f-model').value,
         composeModel: $('#f-composeModel').value,
         voice: $('#f-voiceSelect').value,
@@ -417,6 +420,7 @@ function renderDetail(job) {
             <a class="badge badge-warn" style="text-decoration:none" href="/api/jobs/${job.id}/zip">Tüm paketi ZIP indir</a>
             <button class="small" data-act="open">Klasörü aç</button>
           </div>
+          <div id="dPublishing"></div>
         </div>
       </div>
     </div>`;
@@ -474,6 +478,66 @@ function updateDetail(job) {
   $('#dOutputs').innerHTML = job.outputs.length
     ? job.outputs.map((o) => `<div class="out"><span>${escapeHtml(o.path)}</span><span><span class="size">${fmtSize(o.size)}</span> <a href="${fileUrl(job.id, o.path)}" download>indir</a></span></div>`).join('')
     : '<div class="empty" style="padding:12px">Çıktı henüz yok.</div>';
+  updatePublishing(job.id);
+}
+
+function titlesFromText(text) {
+  return String(text || '').split(/\r?\n/).map((l) => l.replace(/^\s*\d+[.)]\s*/, '').replace(/^[-*]\s*/, '').trim())
+    .filter((l) => l.length > 8 && l.length < 160).slice(0, 5);
+}
+
+async function updatePublishing(id) {
+  const el = $('#dPublishing');
+  if (!el) return;
+  let kit;
+  try { kit = await api(`/api/jobs/${id}/publishing`); }
+  catch { return; }
+  const hash = JSON.stringify({ files: (kit.files || []).map((f) => f.path + f.size), youtube: kit.youtube });
+  if (state.publishCache && state.publishCache.id === id && state.publishCache.hash === hash) return;
+  state.publishCache = { id, hash };
+
+  if (!kit.exists) {
+    el.innerHTML = `<div class="section-title">Publishing Kit</div>
+      <div class="empty" style="padding:14px">Henüz yok. Final video sonrası otomatik üretilecek veya sağdaki düğmeyle başlatılır.</div>`;
+    return;
+  }
+  const y = kit.youtube || {};
+  const titles = (y.titles && y.titles.length ? y.titles : titlesFromText(kit.text.titles));
+  const description = y.description || kit.text.description || '';
+  const tags = Array.isArray(y.tags) ? y.tags.join(', ') : (kit.text.tags || '');
+  const chapters = Array.isArray(y.chapters)
+    ? y.chapters.map((c) => `${c.time || ''} ${c.label || ''}`.trim()).join('\n')
+    : (kit.text.chapters || '');
+  const pinned = y.pinned_comment || kit.text.pinnedComment || '';
+  const checklist = Array.isArray(y.checklist)
+    ? y.checklist.map((c) => `${c.status === 'checked' ? '✓' : c.status === 'pending' ? '…' : '–'} ${c.item || ''}`).join('\n')
+    : (kit.text.checklist || '');
+
+  const kitFile = (name) => fileUrl(id, `publishing/${name}`);
+  const row = (key, label, value, multiline = false) => value ? `
+    <div class="kit-row">
+      <div class="kit-label">${label} <button class="kit-copy" data-act="copy" data-key="${key}" title="Kopyala">⧉</button></div>
+      <div class="kit-value" id="kit-${key}"${multiline ? ' data-multiline="1"' : ''}>${escapeHtml(value)}</div>
+    </div>` : '';
+
+  el.innerHTML = `<div class="section-title">Publishing Kit · YouTube'a hazır</div>
+    <div class="kit">
+      ${kit.thumbnail
+        ? `<img class="kit-thumb" src="${fileUrl(id, kit.thumbnail.path)}" alt="High-CTR thumbnail">`
+        : '<div class="kit-missing">Thumbnail üretilemedi/engellendi — metin paketi hazır.</div>'}
+      ${row('title', 'Başlık', y.title || titles[0] || '')}
+      ${titles.length > 1 ? `<div class="kit-row"><div class="kit-label">Diğer başlıklar</div><div class="kit-value" data-multiline="1">${titles.slice(1).map((t, i) => `${i + 2}. ${escapeHtml(t)}`).join('\n')}</div></div>` : ''}
+      ${row('description', 'Açıklama', description, true)}
+      ${row('tags', 'Etiketler', tags, true)}
+      ${row('chapters', 'Bölümler', chapters, true)}
+      ${row('pinned', 'Sabit yorum', pinned, true)}
+      ${row('checklist', 'Yayın öncesi kontrol', checklist, true)}
+      <div class="actions" style="margin-top:10px">
+        ${kit.thumbnail ? `<a class="badge badge-good" style="text-decoration:none" href="${kitFile(kit.thumbnail.path.split('/').pop())}" download>Thumbnail indir</a>` : ''}
+        <a class="badge" style="text-decoration:none" href="${kitFile('youtube.json')}" download>youtube.json</a>
+        <a class="badge" style="text-decoration:none" href="${kitFile('metadata.md')}" download>metadata.md</a>
+      </div>
+    </div>`;
 }
 
 async function updateLogs(id) {
@@ -501,7 +565,14 @@ async function handleDetailClick(e) {
   const id = state.selectedId;
   const act = btn.dataset.act;
   try {
-    if (act === 'video') {
+    if (act === 'copy') {
+      const source = document.getElementById(`kit-${btn.dataset.key}`);
+      if (source) {
+        await navigator.clipboard.writeText(source.textContent.trim());
+        btn.textContent = '✓';
+        setTimeout(() => { btn.textContent = '⧉'; }, 1500);
+      }
+    } else if (act === 'video') {
       state.videoChoice = btn.dataset.value;
       state.videoSrc = '';
       const job = state.jobs.find((j) => j.id === id);

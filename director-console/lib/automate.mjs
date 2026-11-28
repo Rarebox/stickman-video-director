@@ -93,6 +93,7 @@ async function run(state, payload) {
     style: payload.style,
     mode: payload.mode || 'code',
     quality: payload.quality || 'final',
+    autoPublish: !!payload.autoPublish,
     language: payload.language,
     genre: payload.genre,
     ratio: payload.ratio,

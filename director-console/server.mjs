@@ -13,6 +13,7 @@ import { createCompose, getCompose, listCompose } from './lib/composer.mjs';
 import { loadEnv } from './lib/env.mjs';
 import { speechifyStatus, listVoices } from './lib/speechify.mjs';
 import { createAuto, getAuto, listAuto } from './lib/automate.mjs';
+import { PUBLISHING_TEXT, readPublishing } from './lib/publishing.mjs';
 
 loadEnv();
 
@@ -129,15 +130,6 @@ const APPROVAL_TEXT = `Kullanıcı Director Console'da önizlemeyi açıkça ONA
 3. Gerçekten izlediğin kareler ve dinlediğin ses üzerinden REVIEW.md yaz; teknik check'i kabul olarak sunma.
 4. Stilin gerektirdiği bağımsız review/approval kayıtlarını mevcut kanıtlarla tamamla; eksikse dürüstçe belirt.`;
 
-const PUBLISHING_TEXT = `Kullanıcı High-CTR Thumbnail & Publishing Kit istedi. Final video onaylandı.
-skill/references/thumbnail-publishing-kit.md yönergelerini izle ve publishing/ klasörüne:
-- thumbnail.png (16:9, videonun onaylanmış karakter/art stiliyle eşleşen, yüksek CTR, metin okunaklı)
-- titles.md (5 güçlü başlık, Türkçe, tıklama odaklı ama yanıltıcı değil)
-- description.md (zaman damgalı bölümler, kısa özet, varsa kaynak/credit)
-- chapters.md (00:00 formatında bölüm zamanları)
-- hooks.md (Shorts/Reels için ilk 3 saniye hook metinleri)
-Gerçek videodan beslen; final-cut/content eşleşmesi ve medya hakları doğrulanamayan yerlere "draft" etiketi koy.`;
-
 async function handleApi(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // api, jobs, :id, ...
   if (parts[0] !== 'api') return false;
@@ -224,6 +216,10 @@ async function handleApi(req, res, url) {
     return serveFile(req, res, file);
   }
 
+  if (action === 'publishing' && req.method === 'GET') {
+    return json(res, 200, readPublishing(path.join(JOBS_ROOT, id)));
+  }
+
   if (action === 'zip' && req.method === 'GET') return serveZip(res, id);
 
   if (action === 'reveal' && req.method === 'POST') {
@@ -259,6 +255,8 @@ async function handleApi(req, res, url) {
       job.status = 'awaiting-approval';
     } else if (action === 'publishing') {
       text = body.text || PUBLISHING_TEXT;
+      job.publishingStarted = true;
+      saveState(job);
     }
     const r = startOrContinue(id, text, { continueSession: cont });
     return json(res, r.ok ? 200 : 409, { ...r, job: readState(id) });

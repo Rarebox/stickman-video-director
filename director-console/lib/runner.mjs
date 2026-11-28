@@ -3,6 +3,8 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { JOBS_ROOT } from './config.mjs';
 import { jobWorkspace, readState, saveState, detectStage } from './store.mjs';
+import { PUBLISHING_TEXT } from './publishing.mjs';
+import { ensureThumbnail } from './thumbnail.mjs';
 
 const processes = new Map();
 const ANSI = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
@@ -66,9 +68,29 @@ function finish(id, code) {
     job.status = 'error';
     job.error = `OpenCode ${code === null ? 'beklenmedik şekilde kapandı' : `${code} koduyla çıktı`}`;
   }
+  const shouldAutoPublish = job.status === 'done' && job.autoPublish && !job.publishingStarted;
+  if (shouldAutoPublish) {
+    job.publishingStarted = true;
+    job.lastInstruction = 'Otomatik Publishing Kit';
+  }
   saveState(job);
   const entry = processes.get(id);
   if (entry) { clearInterval(entry.timer); processes.delete(id); }
+  if (shouldAutoPublish) {
+    appendLog(id, '\n[console] Final video hazır — Publishing Kit otomatik başlatılıyor.\n');
+    startOrContinue(id, PUBLISHING_TEXT, { continueSession: true });
+  } else if (job.status === 'done' && job.publishingStarted) {
+    let title = job.title;
+    try {
+      const meta = JSON.parse(fs.readFileSync(path.join(jobWorkspace(id), 'publishing', 'youtube.json'), 'utf8'));
+      if (meta.title) title = meta.title;
+    } catch { /* başlık iş başlığından alınır */ }
+    Promise.resolve(ensureThumbnail(jobWorkspace(id), title))
+      .then((made) => {
+        if (made) appendLog(id, '\n[console] Thumbnail üretilemedi; final kareden yedek kapak oluşturuldu.\n');
+      })
+      .catch(() => {});
+  }
 }
 
 export function startOrContinue(id, instruction, { continueSession = false } = {}) {
