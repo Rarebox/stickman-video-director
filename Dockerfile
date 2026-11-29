@@ -4,7 +4,8 @@ ARG OPENCODE_VERSION=latest
 
 # Render runtime: ffmpeg/ffprobe, ZIP, fontlar, Python (bazı B stilleri) ve git.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git ffmpeg zip python3 \
+      ca-certificates curl git ffmpeg zip python3 python3-venv python3-pip \
+      python3-numpy python3-pil python3-opencv \
       fontconfig fonts-dejavu-core libfontconfig1 \
     && rm -rf /var/lib/apt/lists/*
 
