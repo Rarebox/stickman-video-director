@@ -161,7 +161,7 @@ async function previewVoice() {
 }
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
-const qualityLabel = (quality) => ({ final: 'Final', fast: 'Hızlı', draft: 'Taslak' }[quality] || quality);
+const qualityLabel = (quality) => ({ final: 'Final', fast: 'Eski Hızlı', draft: 'Taslak' }[quality] || quality);
 
 function bindCustomSelect(selectSel, inputSel, fallback) {
   const sel = $(selectSel);
@@ -500,6 +500,7 @@ function updateDetail(job) {
   $('#dTime').textContent = `Başlangıç: ${new Date(job.createdAt).toLocaleString('tr-TR')}`;
   $('#dSteps').innerHTML = stepsHtml(job.stage);
   if (job.error) chips.innerHTML += `<span class="badge badge-bad">${escapeHtml(job.error)}</span>`;
+  if (job.quality === 'fast') chips.innerHTML += '<span class="badge badge-bad">Hızlı mod kaldırıldı</span>';
 
   const rel = videoRel(job);
   const video = $('#dVideo');
@@ -528,10 +529,11 @@ function updateDetail(job) {
     <div class="stat"><b>${job.outputs.length}</b><small>çıktı dosyası</small></div>`;
 
   const running = job.running;
+  const legacyFast = job.quality === 'fast';
   $('#dActions').innerHTML = `
-    <button class="accent" data-act="approve" ${running || job.stage !== 'preview' ? 'disabled' : ''}>Önizlemeyi onayla · tam render</button>
-    <button data-act="publishing" ${running || job.status !== 'done' ? 'disabled' : ''}>Thumbnail & Publishing Kit</button>
-    <button data-act="start" ${running ? 'disabled' : ''}>${job.lastInstruction ? 'Devam et' : 'Başlat'}</button>
+    <button class="accent" data-act="approve" ${running || legacyFast || job.stage !== 'preview' ? 'disabled' : ''}>Önizlemeyi onayla · tam render</button>
+    <button data-act="publishing" ${running || legacyFast || job.status !== 'done' ? 'disabled' : ''}>Thumbnail & Publishing Kit</button>
+    <button data-act="start" ${running || legacyFast ? 'disabled' : ''}>${job.lastInstruction ? 'Devam et' : 'Başlat'}</button>
     <button data-act="stop" class="danger" ${!running ? 'disabled' : ''}>Durdur</button>
     <button data-act="delete" class="danger" ${running ? 'disabled' : ''}>Sil</button>`;
 

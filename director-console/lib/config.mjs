@@ -75,12 +75,6 @@ export const QUALITY = {
     resolution: '1280x720',
     previewSeconds: 20,
   },
-  fast: {
-    label: 'Hızlı',
-    note: 'Düşük süre: 720p, 3 saniyelik çekimler, tünel kesiti, sürümlü önizleme ve Survival Thriller’da modelden bağımsız deterministik render.',
-    resolution: '1280x720',
-    previewSeconds: 10,
-  },
   final: {
     label: 'Final',
     note: 'Referanslar ve kalite kapılarıyla tam üretim; kare kare kontrol + onarım.',

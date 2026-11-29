@@ -71,7 +71,7 @@ export function createJob(payload) {
     title: String(payload.title || 'Stickman Director').slice(0, 200),
     style: String(payload.style || 'survival-thriller'),
     mode: payload.mode === 'model' ? 'model' : 'code',
-    quality: ['final', 'fast'].includes(payload.quality) ? payload.quality : 'draft',
+    quality: payload.quality === 'final' ? 'final' : 'draft',
     language: String(payload.language || 'tr').slice(0, 10),
     genre: String(payload.genre || '').slice(0, 100),
     ratio: payload.ratio === '9:16' ? '9:16' : '16:9',

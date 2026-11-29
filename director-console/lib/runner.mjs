@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { JOBS_ROOT, SKILL_ROOT } from './config.mjs';
+import { JOBS_ROOT } from './config.mjs';
 import { jobWorkspace, readState, saveState, detectStage } from './store.mjs';
-import { APPROVAL_TEXT, PUBLISHING_TEXT } from './publishing.mjs';
+import { PUBLISHING_TEXT } from './publishing.mjs';
 import { ensureThumbnail } from './thumbnail.mjs';
 import { saveContent } from './content.mjs';
 
@@ -128,25 +128,25 @@ export function startOrContinue(id, instruction, { continueSession = false } = {
   const job = readState(id);
   if (!job) return { ok: false, error: 'İş bulunamadı' };
   if (isRunning(id)) return { ok: false, error: 'Bu iş zaten çalışıyor' };
+  if (job.quality === 'fast') {
+    job.status = 'error';
+    job.error = 'Bu iş kaldırılmış Hızlı moda ait. Yeni bir Taslak veya Final işi başlatın.';
+    saveState(job);
+    return { ok: false, error: job.error };
+  }
 
   const workspace = jobWorkspace(id);
-  const fast = job.quality === 'fast' && job.style === 'survival-thriller' && instruction !== PUBLISHING_TEXT;
   const prompt = instruction
     || fs.readFileSync(path.join(workspace, 'DIRECTOR_PROMPT.txt'), 'utf8');
-  const executable = fast ? process.execPath : 'opencode';
-  const args = fast
-    ? [path.join(SKILL_ROOT, 'scripts', 'fast-render.mjs'), workspace, instruction === APPROVAL_TEXT ? '--full' : '--preview']
-    : ['run', '--auto', '--standalone', '--model', job.model];
-  if (!fast && continueSession) args.push('--continue');
-  if (!fast) args.push(prompt);
+  const args = ['run', '--auto', '--standalone', '--model', job.model];
+  if (continueSession) args.push('--continue');
+  args.push(prompt);
 
-  logEvent(id, instruction ? 'TALİMAT' : 'ÜRETİM BAŞLATILDI', fast
-    ? `Deterministic Hızlı renderer · ${instruction === APPROVAL_TEXT ? 'tam film' : 'önizleme'}`
-    : prompt.slice(0, 4000));
+  logEvent(id, instruction ? 'TALİMAT' : 'ÜRETİM BAŞLATILDI', prompt.slice(0, 4000));
 
   let child;
   try {
-    child = spawn(executable, args, {
+    child = spawn('opencode', args, {
       cwd: workspace,
       env: { ...process.env },
       stdio: ['ignore', 'pipe', 'pipe'],
